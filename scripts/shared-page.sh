@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=${SHARED_PAGE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
+version_file="$root/scripts/shared-page.version"
+usage() {
+  echo "usage: shared-page.sh sync <tag> | check" >&2
+  exit 2
+}
+
+[[ $# -ge 1 ]] || usage
+command=$1
+case "$command" in
+  sync)
+    [[ $# -eq 2 ]] || usage
+    tag=$2
+    [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag: $tag" >&2; exit 1; }
+    ;;
+  check)
+    [[ $# -eq 1 ]] || usage
+    ;;
+  *) usage ;;
+esac
+
+temp=$(mktemp -d)
+cleanup() { rm -rf "$temp"; }
+trap cleanup EXIT
+
+if [[ -n ${SHARED_PAGE_SOURCE:-} ]]; then
+  source_root=$SHARED_PAGE_SOURCE
+else
+  if [[ $command == sync ]]; then
+    source_tag=$tag
+  else
+    [[ -f $version_file ]] || { echo "missing $version_file" >&2; exit 1; }
+    IFS= read -r source_tag < "$version_file" || true
+    [[ $source_tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag in $version_file" >&2; exit 1; }
+  fi
+  archive="$temp/source.tar.gz"
+  curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://github.com/yuta-yoshinaga/reversigo/archive/refs/tags/$source_tag.tar.gz" -o "$archive"
+  mkdir "$temp/archive"
+  tar -xzf "$archive" -C "$temp/archive"
+  source_root=$(find "$temp/archive" -mindepth 1 -maxdepth 1 -type d -print -quit)
+fi
+
+for name in js css images fonts; do
+  [[ -d "$source_root/public/$name" ]] || { echo "missing source public/$name" >&2; exit 1; }
+done
+[[ -f "$source_root/public/index.html" ]] || { echo "missing source public/index.html" >&2; exit 1; }
+
+python3 - "$source_root/public/index.html" "$temp/index.html" <<'PY'
+import pathlib
+import sys
+
+source = pathlib.Path(sys.argv[1]).read_bytes()
+old = b"        Reversi.start('#reversi');"
+new = b"        Reversi.start('#reversi', { storage: 'ruby', dialect: 'legacy', features: [] });"
+lines = source.splitlines(keepends=True)
+matches = [i for i, line in enumerate(lines) if line.removesuffix(b"\n").removesuffix(b"\r") == old]
+if len(matches) != 1:
+    raise SystemExit(f"expected exactly one shared page startup line, found {len(matches)}")
+lines[matches[0]] = lines[matches[0]].replace(old, new, 1)
+pathlib.Path(sys.argv[2]).write_bytes(b"".join(lines))
+PY
+
+if [[ $command == sync ]]; then
+  stage="$temp/public"
+  mkdir "$stage"
+  for name in js css images fonts; do cp -a "$source_root/public/$name" "$stage/$name"; done
+  cp "$temp/index.html" "$stage/index.html"
+  for name in js css images fonts; do
+    rm -rf "$root/public/$name"
+    cp -a "$stage/$name" "$root/public/$name"
+  done
+  cp "$stage/index.html" "$root/public/index.html"
+  printf '%s\n' "$tag" > "$version_file"
+  exit 0
+fi
+
+[[ -f $version_file ]] || { echo "missing $version_file" >&2; exit 1; }
+IFS= read -r tag < "$version_file" || true
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag in $version_file" >&2; exit 1; }
+status=0
+# Short names keep the report readable.
+ln -s "$(cd "$source_root/public" && pwd)" "$temp/expected"
+ln -s "$(cd "$root/public" && pwd)" "$temp/actual"
+for name in js css images fonts; do
+  if ! (cd "$temp" && diff -rq -- "expected/$name" "actual/$name") >&2; then status=1; fi
+done
+if ! cmp -s "$temp/index.html" "$root/public/index.html"; then
+  diff -u --label="expected public/index.html" --label="actual public/index.html" "$temp/index.html" "$root/public/index.html" >&2 || true
+  status=1
+fi
+if [[ $status -eq 0 ]]; then
+  echo "public/ matches reversigo $tag"
+fi
+exit "$status"
