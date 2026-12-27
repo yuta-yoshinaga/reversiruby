@@ -12,4 +12,4 @@ updates:
       github-actions:
         patterns:
           - "*"
-  # Bundler is omitted because Gemfile.lock uses Bundler 1, which Dependabot does not support (only v2 and v4).
+  # Skip gem updates because Rails 5.1 and Ruby 2.6 are pinned; security PRs are still created independently.

@@ -21,6 +21,7 @@ scripts/coverage.sh
 scripts/scripts-test.sh
 scripts/hooks-test.sh   # after editing .claude/
 scripts/smoke.sh        # start a real server and check that a game can be saved
+scripts/smoke-image.sh <image>  # check a deploy image using its default command
 scripts/check.sh        # run all checks
 scripts/dev.sh <command>  # run an arbitrary command in the container
 scripts/run.sh          # serve at http://127.0.0.1:3000
@@ -46,11 +47,12 @@ CPU play uses `rand`. Make deterministic tests by arranging the board directly w
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
-The root `Dockerfile` uses Debian buster, whose package repositories have been retired, so it cannot build as written. Use `docker/dev/Dockerfile` for development. The root Dockerfile may be used for production; do not change it without confirmation.
+Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. It uses `archive.debian.org` for apt and pins Bundler to 2.4.22, the final version supporting Ruby 2.6. After changing it, verify with `docker build` and `scripts/smoke-image.sh`.
 
 ## Git workflow
 
 - `develop` is the default branch and pull request target.
+- Merges or pushes to `develop` automatically deploy `reversiruby-dev`; pushes to `master` automatically deploy production `reversiruby`.
 - Pushing to `master` creates a tag and GitHub Release through `.github/workflows/release-tag.yml`.
 - Pushes and pull request merges require the user's explicit instruction in the current session.
 - Use Conventional Commits: `<type>[optional scope]: <description>`.

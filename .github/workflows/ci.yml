@@ -35,3 +35,12 @@ jobs:
       - run: scripts/scripts-test.sh
       - run: scripts/coverage.sh
       - run: scripts/smoke.sh
+
+  deploy-image:
+    name: Deploy Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t reversiruby-deploy .
+      - run: scripts/smoke-image.sh reversiruby-deploy

@@ -13,7 +13,7 @@ Run the read-only gate and review its output:
 bash .claude/skills/land-pr/scripts/merge-gate.sh <pr-number> [expected-head-sha]
 ```
 
-The gate checks that the PR head matches the expected commit, no checks are pending or failing, and the required `Hook Tests` and `Rails Checks` checks both exist with bucket `pass`.
+The gate checks that the PR head matches the expected commit, no checks are pending or failing, and the required `Hook Tests`, `Rails Checks`, and `Deploy Image` checks all exist with bucket `pass`.
 
 Read all review comments, including inline comments, and confirm whether outdated comments were addressed:
 
