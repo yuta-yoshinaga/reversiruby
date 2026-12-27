@@ -2,7 +2,7 @@
 
 ## Overview
 
-ReversiRuby is a small Rails 5.1.6 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `reset`, or `reversiPlay`. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, and `Wait` calls as callbacks.
+ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `reset`, or `reversiPlay`. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, and `Wait` calls as callbacks.
 
 The controller stores `ReversiPlay` as Marshal data encoded with Base64 in the session. `activerecord-session_store` stores sessions in the `sessions` table. `Marshal.load` restores session data; never pass user input to it. Changing model instance variables can make saved sessions incompatible.
 
@@ -34,20 +34,22 @@ scripts/run.sh          # serve at http://127.0.0.1:3000
 - `Reversi.rb` implements the board and rules.
 - `ReversiPlay.rb` manages turns and CPU play.
 - `ReversiAnz.rb`, `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold analysis, constants, history, point, and settings logic.
-- Model filenames use CamelCase. `config/initializers/requirements.rb` requires every `app/models/*.rb` file.
-- The Rails asset pipeline uses Sprockets. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` and Docker Compose use development.
+- Model filenames use CamelCase. Zeitwerk loads them, so each file name must match its class name exactly.
+- The Rails asset pipeline uses Propshaft. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` and Docker Compose use development.
 
 ## Testing and lint
 
-Coverage is line coverage. `app/models` has an 80% default minimum; exceptions are listed in `scripts/coverage.rb`. Do not lower the threshold. RuboCop runs only Lint and Security; existing findings are recorded in `.rubocop_todo.yml`. Do not add new todo entries.
+Coverage is line coverage. Every file in `app/models` needs 80%. Do not lower the threshold or add exceptions. RuboCop runs only Lint and Security; existing findings are recorded in `.rubocop_todo.yml`. Do not add new todo entries.
 
 CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Existing tests often set `res = true` and later `assert res`, which does not check behavior. New tests should compare values with `assert_equal`.
+
+`test/models/golden_game_test.rb` replays 71 full games and compares them with a recording made on Ruby 2.6. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
 
 ## File care
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
-Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. It uses `archive.debian.org` for apt and pins Bundler to 2.4.22, the final version supporting Ruby 2.6. After changing it, verify with `docker build` and `scripts/smoke-image.sh`.
+Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0.10. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
 
 ## Git workflow
 

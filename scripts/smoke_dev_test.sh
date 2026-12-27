@@ -31,6 +31,14 @@ if [[ "$args" == *"/no-such-page"* ]]; then
     body="The page you were looking for doesn't exist."
     status=404
   fi
+elif [[ "$args" == *"/sessions"* ]]; then
+  if [[ ${CURL_SESSIONS_STATUS:-success} == failure ]]; then
+    body='Routing Error Rails.root'
+    status=500
+  else
+    body="The page you were looking for doesn't exist."
+    status=404
+  fi
 elif [[ "$args" == *"/FrontController"* && "$args" == *"broken"* ]]; then
   if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
     body='JSON::ParserError Rails.root'
@@ -43,7 +51,16 @@ elif [[ "$args" == *"/js/func.js"* ]]; then
 elif [[ "$args" == *"/FrontController"* ]]; then
   if [[ "$args" == *"func=reversiPlay"* ]]; then
     if [[ ${CURL_PLAY_RESPONSE:-success} == success ]]; then
-      body='[SUCCESS] DrawSingle'
+      cookie=${args#* -c }
+      cookie=${cookie%% *}
+      if [[ "$args" == *"x=4"* ]]; then
+        printf '%s\n' "$cookie" >>"$CURL_SESSION_STATE"
+        body='[SUCCESS] DrawSingle'
+      elif [[ "$args" == *"x=5"* ]] && grep -Fxq "$cookie" "$CURL_SESSION_STATE"; then
+        body='[SUCCESS] DrawSingle'
+      else
+        body='illegal move'
+      fi
     else
       body='no move'
     fi
@@ -61,6 +78,16 @@ if [[ "$args" == *" -o "* ]]; then
   printf '%s' "$body" >"$out"
   printf '%s' "$status"
 else
+  if [[ -n ${CURL_FAIL_AT:-} ]]; then
+    count=0
+    [[ -f $CURL_CALL_COUNT ]] && read -r count <"$CURL_CALL_COUNT"
+    count=$((count + 1))
+    printf '%s\n' "$count" >"$CURL_CALL_COUNT"
+    if [[ $count == "$CURL_FAIL_AT" ]]; then
+      printf 'unexpected body\n'
+      exit 0
+    fi
+  fi
   printf '%s\n' "$body"
 fi
 CURL
@@ -78,6 +105,9 @@ RUBY
 chmod +x "$tmp/bin/rails" "$tmp/bin/ruby"
 
 export PATH="$tmp/bin:$PATH" DOCKER_CALLS="$tmp/docker.calls" DOCKER_RUNS="$tmp/docker.runs"
+export CURL_SESSION_STATE="$tmp/curl-session"
+export CURL_CALL_COUNT="$tmp/curl-count"
+: >"$CURL_SESSION_STATE"
 
 # Prove the image smoke check rejects detailed development error pages.
 set +e
@@ -89,6 +119,28 @@ if [[ $production_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response'
   exit 1
 fi
 CURL_PRODUCTION_ERRORS=success "$root/scripts/smoke-image.sh" deploy-test >/dev/null
+set +e
+CURL_SESSIONS_STATUS=failure "$root/scripts/smoke-image.sh" deploy-test >"$tmp/sessions-failure.out" 2>&1
+sessions_failure_status=$?
+set -e
+if [[ $sessions_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response (HTTP 500)' "$tmp/sessions-failure.out"; then
+  echo "smoke-image.sh accepted a 500 response from /sessions" >&2
+  exit 1
+fi
+
+# Calls 5 and 6 are the two moves.
+for fail_at in 1 5 6; do
+  echo 0 >"$CURL_CALL_COUNT"
+  set +e
+  CURL_FAIL_AT=$fail_at bash -c 'set +e; source "$1/scripts/lib/smoke_checks.sh"; smoke_checks http://127.0.0.1:43210 "$2" Reversi test' _ "$root" "$tmp/jar" >"$tmp/check-failure-$fail_at.out" 2>&1
+  checks_failure_status=$?
+  set -e
+  if [[ $checks_failure_status -eq 0 || $(<"$CURL_CALL_COUNT") != "$fail_at" ]] ||
+    grep -q 'smoke checks passed' "$tmp/check-failure-$fail_at.out"; then
+    echo "smoke_checks accepted curl failure at step $fail_at" >&2
+    exit 1
+  fi
+done
 set +e
 CURL_PLAY_RESPONSE=failure "$root/scripts/smoke.sh" >"$tmp/failure.out" 2>&1
 failure_status=$?
