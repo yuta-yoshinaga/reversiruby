@@ -50,7 +50,8 @@ class SharedPageTests(unittest.TestCase):
         result = self.invoke("check")
         self.assertEqual(result.returncode, 1, result.stderr)
         for text in expected:
-            self.assertIn(text, result.stderr)
+            # Newer diff versions put quotes around names that contain spaces.
+            self.assertIn(text, result.stderr.replace("'", ""))
 
     def test_detects_a_changed_file(self):
         self.sync()
