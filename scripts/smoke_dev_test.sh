@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/bin" "$tmp/other"
+cat >"$tmp/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+set -euo pipefail
+case "$1" in
+  image) exit 0 ;;
+  run) printf '%s\n' "$*" >>"$DOCKER_RUNS"; printf 'container-id\n' ;;
+  port) printf '127.0.0.1:43210\n' ;;
+  logs) printf '%s\n' "$*" >>"$DOCKER_CALLS" ;;
+  rm) printf '%s\n' "$*" >>"$DOCKER_CALLS" ;;
+  *) echo "unexpected docker command: $*" >&2; exit 2 ;;
+esac
+DOCKER
+cat >"$tmp/bin/curl" <<'CURL'
+#!/usr/bin/env bash
+set -euo pipefail
+args="$*"
+body=''
+status=''
+if [[ "$args" == *"/no-such-page"* ]]; then
+  if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
+    body='Routing Error Rails.root'
+    status=500
+  else
+    body="The page you were looking for doesn't exist."
+    status=404
+  fi
+elif [[ "$args" == *"/FrontController"* && "$args" == *"broken"* ]]; then
+  if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
+    body='JSON::ParserError Rails.root'
+  else
+    body="We're sorry, but something went wrong."
+  fi
+  status=500
+elif [[ "$args" == *"/js/func.js"* ]]; then
+  body='FrontController'
+elif [[ "$args" == *"/FrontController"* ]]; then
+  if [[ "$args" == *"func=reversiPlay"* ]]; then
+    if [[ ${CURL_PLAY_RESPONSE:-success} == success ]]; then
+      body='[SUCCESS] DrawSingle'
+    else
+      body='no move'
+    fi
+  else
+    body='[SUCCESS]'
+  fi
+elif [[ "$args" == *"127.0.0.1:43210/"* ]]; then
+  body='Reversi'
+else
+  echo "unexpected curl command: $args" >&2; exit 2
+fi
+if [[ "$args" == *" -o "* ]]; then
+  out=${args#* -o }
+  out=${out%% *}
+  printf '%s' "$body" >"$out"
+  printf '%s' "$status"
+else
+  printf '%s\n' "$body"
+fi
+CURL
+chmod +x "$tmp/bin/docker" "$tmp/bin/curl"
+
+cat >"$tmp/bin/rails" <<'RAILS'
+#!/usr/bin/env bash
+printf 'rails env=%s secret=%s args=%s\n' "${RAILS_ENV:-}" "${SECRET_KEY_BASE:-}" "$*" >>"$ENTRYPOINT_CALLS"
+RAILS
+cat >"$tmp/bin/ruby" <<'RUBY'
+#!/usr/bin/env bash
+if [[ ${RUBY_FAIL:-} == yes ]]; then exit 7; fi
+printf '%s\n' 'generated-secret-value'
+RUBY
+chmod +x "$tmp/bin/rails" "$tmp/bin/ruby"
+
+export PATH="$tmp/bin:$PATH" DOCKER_CALLS="$tmp/docker.calls" DOCKER_RUNS="$tmp/docker.runs"
+
+# Prove the image smoke check rejects detailed development error pages.
+set +e
+CURL_PRODUCTION_ERRORS=development "$root/scripts/smoke-image.sh" deploy-test >"$tmp/production-failure.out" 2>&1
+production_failure_status=$?
+set -e
+if [[ $production_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response' "$tmp/production-failure.out"; then
+  echo "smoke-image.sh did not reject development error pages" >&2
+  exit 1
+fi
+CURL_PRODUCTION_ERRORS=success "$root/scripts/smoke-image.sh" deploy-test >/dev/null
+set +e
+CURL_PLAY_RESPONSE=failure "$root/scripts/smoke.sh" >"$tmp/failure.out" 2>&1
+failure_status=$?
+set -e
+if [[ $failure_status -eq 0 ]]; then
+  echo "smoke.sh accepted a failed reversiPlay response" >&2
+  exit 1
+fi
+if ! grep -q '^rm -f container-id$' "$DOCKER_CALLS"; then
+  echo "smoke.sh did not remove its container after failure" >&2
+  exit 1
+fi
+
+CURL_PLAY_RESPONSE=success "$root/scripts/smoke.sh" >/dev/null
+
+: >"$DOCKER_CALLS"
+: >"$DOCKER_RUNS"
+CURL_PLAY_RESPONSE=success "$root/scripts/smoke-image.sh" deploy-test >/dev/null
+grep -q -- '-p 127.0.0.1::10000 -e PORT=10000 deploy-test' "$DOCKER_RUNS" || {
+  echo "smoke-image.sh did not start the image with the deploy port" >&2
+  exit 1
+}
+if grep -q -- '-v ' "$DOCKER_RUNS" || grep -q -- ' -u ' "$DOCKER_RUNS"; then
+  echo "smoke-image.sh mounted the repository or changed the container user" >&2
+  exit 1
+fi
+grep -q '^rm -f container-id$' "$DOCKER_CALLS" || {
+  echo "smoke-image.sh did not remove its container after success" >&2
+  exit 1
+}
+
+export ENTRYPOINT_CALLS="$tmp/entrypoint.calls"
+: >"$ENTRYPOINT_CALLS"
+env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+grep -q '^rails env=production secret=generated-secret-value args=db:migrate$' "$ENTRYPOINT_CALLS" || {
+  echo "entrypoint.sh did not pass a generated secret to rails" >&2
+  exit 1
+}
+if grep -q 'generated-secret-value' "$tmp/entrypoint.out" "$tmp/entrypoint.err"; then
+  echo "entrypoint.sh logged the generated secret" >&2
+  exit 1
+fi
+
+: >"$ENTRYPOINT_CALLS"
+SECRET_KEY_BASE=provided-secret RAILS_ENV=development bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+grep -q '^rails env=development secret=provided-secret args=db:migrate$' "$ENTRYPOINT_CALLS" || {
+  echo "entrypoint.sh did not preserve the configured secret" >&2
+  exit 1
+}
+if grep -q 'provided-secret' "$tmp/entrypoint.out" "$tmp/entrypoint.err"; then
+  echo "entrypoint.sh logged the configured secret" >&2
+  exit 1
+fi
+
+: >"$ENTRYPOINT_CALLS"
+set +e
+RUBY_FAIL=yes env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+ruby_failure_status=$?
+set -e
+if [[ $ruby_failure_status -eq 0 ]] || [[ -s $ENTRYPOINT_CALLS ]]; then
+  echo "entrypoint.sh continued after secret generation failed" >&2
+  exit 1
+fi
+
+: >"$DOCKER_CALLS"
+set +e
+CURL_PLAY_RESPONSE=failure "$root/scripts/smoke-image.sh" deploy-test >"$tmp/image-failure.out" 2>&1
+image_failure_status=$?
+set -e
+if [[ $image_failure_status -eq 0 ]]; then
+  echo "smoke-image.sh accepted a failed reversiPlay response" >&2
+  exit 1
+fi
+grep -q '^logs container-id$' "$DOCKER_CALLS" || {
+  echo "smoke-image.sh did not print container logs after failure" >&2
+  exit 1
+}
+grep -q '^rm -f container-id$' "$DOCKER_CALLS" || {
+  echo "smoke-image.sh did not remove its container after failure" >&2
+  exit 1
+}
+
+image_from_root=$(cd "$root" && "$root/scripts/dev.sh" --image)
+image_from_other=$(cd "$tmp/other" && "$root/scripts/dev.sh" --image)
+if [[ $image_from_root != "$image_from_other" ]]; then
+  echo "dev.sh image differs by caller directory: $image_from_root vs $image_from_other" >&2
+  exit 1
+fi
+echo "smoke/dev checks passed"
