@@ -15,7 +15,7 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
-id=$(docker run -d -p 127.0.0.1::3000 -u "$(id -u):$(id -g)" -e HOME=/tmp -e DISABLE_SPRING=1 -e RAILS_ENV=test -v "$root:/myapp" -w /myapp "$image" bundle exec rails server -b 0.0.0.0 -p 3000 -P /tmp/server.pid)
+id=$(docker run -d -p 127.0.0.1::3000 -u "$(id -u):$(id -g)" -e HOME=/tmp -e RAILS_ENV=test -v "$root:/myapp" -w /myapp "$image" bundle exec rails server -b 0.0.0.0 -p 3000 -P /tmp/server.pid)
 base="http://$(docker port "$id" 3000/tcp | head -n1)"
 needle=$(grep -oi 'reversi' "$root/public/index.html" | head -n1)
 smoke_checks "$base" "$jar" "$needle" "$image"
