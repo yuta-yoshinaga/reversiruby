@@ -1,0 +1,17 @@
+inherit_from: .rubocop_todo.yml
+
+AllCops:
+  DisabledByDefault: true
+  TargetRubyVersion: 2.6
+  NewCops: disable
+  SuggestExtensions: false
+  Exclude:
+    - vendor/**
+    - node_modules/**
+    - tmp/**
+    - public/**
+
+Lint:
+  Enabled: true
+Security:
+  Enabled: true

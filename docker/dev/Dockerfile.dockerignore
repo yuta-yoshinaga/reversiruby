@@ -1,0 +1,6 @@
+**
+!Gemfile
+!Gemfile.lock
+!docker/dev/lint/
+!docker/dev/lint/Gemfile
+!docker/dev/lint/Gemfile.lock
