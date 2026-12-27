@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  hook-tests:
+    name: Hook Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run hook tests
+        run: scripts/hooks-test.sh
+
+  rails-checks:
+    name: Rails Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build development image
+        run: scripts/dev.sh --image
+      - run: scripts/lint.sh
+      - run: scripts/scripts-test.sh
+      - run: scripts/coverage.sh
+      - run: scripts/smoke.sh
+
+  deploy-image:
+    name: Deploy Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t reversiruby-deploy .
+      - run: scripts/smoke-image.sh reversiruby-deploy

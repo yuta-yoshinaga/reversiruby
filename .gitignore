@@ -21,3 +21,6 @@
 /yarn-error.log
 
 .byebug_history
+
+__pycache__/
+.claude/settings.local.json

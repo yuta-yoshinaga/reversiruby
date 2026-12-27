@@ -14,6 +14,9 @@ cd reversiruby
 rails server
 ```
 
+### 開発
+Docker だけで開発できます。起動は `scripts/run.sh`、テストは `scripts/test.sh`、一括確認は `scripts/check.sh` を使います。詳しくは [CLAUDE.md](CLAUDE.md) を参照してください。
+
 ### Deploy
 [render live](https://reversiruby.onrender.com/)
 [render dev](https://reversiruby-dev.onrender.com/)
