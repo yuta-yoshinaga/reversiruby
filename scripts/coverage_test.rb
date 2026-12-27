@@ -8,24 +8,15 @@ class CoverageGateTest < Minitest::Test
     refute CoverageGate.evaluate({ path => Array.new(100, 1).tap { |a| a[0, 21] = Array.new(21, 0) } }, [path], exceptions: {}).first
   end
 
-  def test_exception_table
-    path = "/myapp/app/models/Reversi.rb"
-    other = "/myapp/app/models/ReversiPlay.rb"
-    reversi_77 = Array.new(100, 1).tap { |a| a[0, 23] = Array.new(23, 0) }
-    reversi_76 = Array.new(100, 1).tap { |a| a[0, 24] = Array.new(24, 0) }
-    play_50 = Array.new(100, 1).tap { |a| a[0, 50] = Array.new(50, 0) }
-    assert CoverageGate.evaluate({ path => reversi_77, other => play_50 }, [path, other]).first
-    ok, = CoverageGate.evaluate({ path => reversi_76, other => play_50 }, [path, other])
-    refute ok
-  end
-
-  def test_reversi_play_exact_minimum_passes_and_below_fails
-    path = "/myapp/app/models/ReversiPlay.rb"
-    other = "/myapp/app/models/Reversi.rb"
-    at_minimum = Array.new(100, 1).tap { |a| a[0, 50] = Array.new(50, 0) }
-    below = Array.new(100, 1).tap { |a| a[0, 51] = Array.new(51, 0) }
-    assert CoverageGate.evaluate({ path => at_minimum, other => [1] }, [path, other]).first
-    refute CoverageGate.evaluate({ path => below, other => [1] }, [path, other]).first
+  def test_exception_lowers_the_minimum_for_one_file_only
+    listed = "/myapp/app/models/Listed.rb"
+    other = "/myapp/app/models/Other.rb"
+    exceptions = { "app/models/Listed.rb" => 50 }
+    at_50 = Array.new(50, 1) + Array.new(50, 0)
+    at_49 = Array.new(49, 1) + Array.new(51, 0)
+    assert CoverageGate.evaluate({ listed => at_50, other => [1] }, [listed, other], exceptions: exceptions).first
+    refute CoverageGate.evaluate({ listed => at_49, other => [1] }, [listed, other], exceptions: exceptions).first
+    refute CoverageGate.evaluate({ listed => at_50, other => at_50 }, [listed, other], exceptions: exceptions).first
   end
 
   def test_unloaded_model_fails
