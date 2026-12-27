@@ -1,0 +1,64 @@
+# ReversiRuby
+
+## Overview
+
+ReversiRuby is a small Rails 5.1.6 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `reset`, or `reversiPlay`. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, and `Wait` calls as callbacks.
+
+The controller stores `ReversiPlay` as Marshal data encoded with Base64 in the session. `activerecord-session_store` stores sessions in the `sessions` table. `Marshal.load` restores session data; never pass user input to it. Changing model instance variables can make saved sessions incompatible.
+
+## Requirements
+
+- Docker, `jq`, and Python 3. Ruby is not needed on the host.
+- Do not use `make`.
+- The first script run builds the Docker image and can take a few minutes.
+
+## Commands
+
+```sh
+scripts/test.sh [test/models/Reversi_test.rb]
+scripts/lint.sh
+scripts/coverage.sh
+scripts/scripts-test.sh
+scripts/hooks-test.sh   # after editing .claude/
+scripts/smoke.sh        # start a real server and check that a game can be saved
+scripts/check.sh        # run all checks
+scripts/dev.sh <command>  # run an arbitrary command in the container
+scripts/run.sh          # serve at http://127.0.0.1:3000
+```
+
+`test.sh`, `coverage.sh`, and `smoke.sh` share the test database. Do not run them at the same time.
+
+## Architecture
+
+- `Reversi.rb` implements the board and rules.
+- `ReversiPlay.rb` manages turns and CPU play.
+- `ReversiAnz.rb`, `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold analysis, constants, history, point, and settings logic.
+- Model filenames use CamelCase. `config/initializers/requirements.rb` requires every `app/models/*.rb` file.
+- The Rails asset pipeline uses Sprockets. Production `secret_key_base` comes from `SECRET_KEY_BASE` in `config/secrets.yml`.
+
+## Testing and lint
+
+Coverage is line coverage. `app/models` has an 80% default minimum; exceptions are listed in `scripts/coverage.rb`. Do not lower the threshold. RuboCop runs only Lint and Security; existing findings are recorded in `.rubocop_todo.yml`. Do not add new todo entries.
+
+CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Existing tests often set `res = true` and later `assert res`, which does not check behavior. New tests should compare values with `assert_equal`.
+
+## File care
+
+`app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
+
+The root `Dockerfile` uses Debian buster, whose package repositories have been retired, so it cannot build as written. Use `docker/dev/Dockerfile` for development. The root Dockerfile may be used for production; do not change it without confirmation.
+
+## Git workflow
+
+- `develop` is the default branch and pull request target.
+- Pushing to `master` creates a tag and GitHub Release through `.github/workflows/release-tag.yml`.
+- Pushes and pull request merges require the user's explicit instruction in the current session.
+- Use Conventional Commits: `<type>[optional scope]: <description>`.
+
+## Skill routing
+
+- Coverage analysis: `coverage-gate` skill.
+- Preparing and landing a pull request: `land-pr` skill. A merge needs explicit user instruction.
+- Proving a test detects a regression: `mutation-proof` skill.
+- Reviewing tests for assertions that do not check behavior: `vacuous-test-hunter` agent.
+- Ruby rules: `.claude/rules/ruby.md`.
