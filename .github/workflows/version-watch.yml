@@ -1,0 +1,27 @@
+name: Version Watch
+
+on:
+  schedule:
+    - cron: "23 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: version-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version-watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check Ruby and Rails versions
+        run: python3 scripts/check_versions.py > "$RUNNER_TEMP/version-issue.md"
+      - name: Update issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/version-issue.sh "$RUNNER_TEMP/version-issue.md"
