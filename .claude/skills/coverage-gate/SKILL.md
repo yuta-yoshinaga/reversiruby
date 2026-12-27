@@ -10,7 +10,7 @@ argument-hint: ""
 Run the repository command:
 
 ```bash
-make coverage
+scripts/coverage.sh
 ```
 
 Coverage is line coverage, not branch coverage. The default minimum is 80%. The exceptions listed in `scripts/coverage.rb` are `Reversi.rb` at 77% and `ReversiPlay.rb` at 50%; do not lower the minimum. Add tests to reach 80%, then remove the exceptions.

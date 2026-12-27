@@ -1,5 +1,5 @@
 ---
-globs: ["**/*.rb"]
+paths: ["**/*.rb"]
 ---
 # Ruby Development Rules
 

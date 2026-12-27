@@ -20,4 +20,22 @@ printf 'valid ruby\n' > clean.rb; printf 'Heading\n=======\n' > heading.md; git 
 run pass 'clean staged content' 'git commit -m x'
 printf '<<<<<<< HEAD\nvalid\n=======\nother\n>>>>>>> branch\n' > conflict.rb; git add conflict.rb
 run block 'staged conflict markers' 'git commit -m x'
+git rm --cached -q conflict.rb clean.rb heading.md
+mkdir -p dir
+run block 'status then empty commit' 'git status && git commit -m x'
+run block 'cd then empty commit' 'cd dir && git commit -m x'
+run block 'git config option before commit' 'git -c a=b commit -m x'
+run block 'git -C before commit' 'git -C dir commit -m x'
+run pass 'quoted mention' 'echo "git commit -m x"'
+run pass 'heredoc mention' "cat <<'EOF'\ngit commit -m x\nEOF"
+run pass 'allow all short' 'git commit -a -m x'
+run pass 'allow all long' 'git commit --all -m x'
+run pass 'pathspec' 'git commit -- file.rb'
+run pass 'help' 'git commit --help'
+run pass 'short help' 'git commit -h'
+run pass 'dry run' 'git commit --dry-run'
+run pass 'interactive' 'git commit --interactive'
+run pass 'patch mode' 'git commit -p'
+run pass 'preceding index mutation' 'git add x && git commit -m x'
+
 exit "$fail"

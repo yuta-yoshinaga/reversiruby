@@ -10,7 +10,7 @@ argument-hint: "<file> <old-literal> <new-literal> -- <test command...>"
 Use this after adding a test that claims to cover a behavior:
 
 ```bash
-bash .claude/skills/mutation-proof/scripts/mutate.sh app/models/Reversi.rb 'return true' 'return false' -- scripts/test.sh test/models/Reversi_test.rb
+bash .claude/skills/mutation-proof/scripts/mutate.sh app/models/ReversiHistory.rb '@point.x = -1' '@point.x = 0' -- scripts/test.sh test/models/ReversiHistory_test.rb
 ```
 
 Choose a mutation that breaks the behavior asserted by the test. The literal must match exactly once; zero or multiple matches abort. The script restores the original bytes before the second run and on interruption, including CRLF files.
