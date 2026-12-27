@@ -2,7 +2,7 @@ require "coverage"
 
 module CoverageGate
   DEFAULT_MINIMUM = 80
-  EXCEPTIONS = { "app/models/Reversi.rb" => 77, "app/models/ReversiPlay.rb" => 50 }.freeze
+  EXCEPTIONS = {}.freeze
 
   def self.evaluate(results, files, root: "/myapp/app", minimum: DEFAULT_MINIMUM, exceptions: EXCEPTIONS, test_status: 0)
     return [false, ["coverage results are empty"]] if results.nil? || results.empty?
