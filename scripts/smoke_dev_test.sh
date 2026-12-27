@@ -46,6 +46,9 @@ elif [[ "$args" == *"/FrontController"* && "$args" == *"broken"* ]]; then
     body="We're sorry, but something went wrong."
   fi
   status=500
+elif [[ "$args" == -fsSI* ]]; then
+  body='HTTP/1.1 200 OK'
+  if [[ ${CURL_CACHE_HEADER:-present} == present ]]; then body+=$'\r\ncache-control: no-cache\r'; fi
 elif [[ "$args" == *"/js/func.js"* ]]; then
   body='FrontController'
 elif [[ "$args" == *"/FrontController"* ]]; then
@@ -125,6 +128,15 @@ sessions_failure_status=$?
 set -e
 if [[ $sessions_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response (HTTP 500)' "$tmp/sessions-failure.out"; then
   echo "smoke-image.sh accepted a 500 response from /sessions" >&2
+  exit 1
+fi
+
+set +e
+CURL_CACHE_HEADER=missing "$root/scripts/smoke-image.sh" deploy-test >"$tmp/cache-failure.out" 2>&1
+cache_failure_status=$?
+set -e
+if [[ $cache_failure_status -eq 0 ]] || ! grep -q 'missing cache-control' "$tmp/cache-failure.out"; then
+  echo "smoke-image.sh accepted page files without cache-control" >&2
   exit 1
 fi
 
