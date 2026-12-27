@@ -49,7 +49,11 @@ CPU play uses `rand`. Make deterministic tests by arranging the board directly w
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
-Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0.10. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
+Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
+
+## Updates
+
+Dependabot opens weekly pull requests for gem, Ruby image patch, and GitHub Actions updates. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. Neither automation merges changes. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
 
 ## Git workflow
 

@@ -21,4 +21,4 @@ if [[ ${1:-} == --image ]]; then
 fi
 if [[ $# -eq 0 ]]; then echo "usage: scripts/dev.sh <command...>" >&2; exit 2; fi
 if ! docker image inspect "$image" >/dev/null 2>&1; then build_image; fi
-exec docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e DISABLE_SPRING=1 -e RAILS_ENV=test -v "$root:/myapp" -w /myapp "$image" "$@"
+exec docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e RAILS_ENV=test -v "$root:/myapp" -w /myapp "$image" "$@"
