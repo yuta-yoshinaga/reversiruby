@@ -35,7 +35,7 @@ scripts/run.sh          # serve at http://127.0.0.1:3000
 - `ReversiPlay.rb` manages turns and CPU play.
 - `ReversiAnz.rb`, `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold analysis, constants, history, point, and settings logic.
 - Model filenames use CamelCase. Zeitwerk loads them, so each file name must match its class name exactly.
-- The Rails asset pipeline uses Propshaft. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` and Docker Compose use development.
+- The Rails asset pipeline uses Propshaft. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` uses development.
 
 ## Testing and lint
 
