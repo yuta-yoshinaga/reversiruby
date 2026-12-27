@@ -53,7 +53,7 @@ Render production (`reversiruby`) and development (`reversiruby-dev`) use the ro
 
 ## Updates
 
-Dependabot opens weekly pull requests for gem, Ruby image patch, and GitHub Actions updates. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. Neither automation merges changes. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
+Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image patch, and GitHub Actions updates. Dependabot opens only security fixes, which is a repository setting. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. None of them merges changes. No pull request check runs `release-tag.yml`, so review its action updates by hand. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
 
 ## Git workflow
 
