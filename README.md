@@ -15,10 +15,11 @@
 - CPU との対戦（弱い・普通・強い、先手か後手を選択）と、1 台での二人対戦
 - 6×6 から 16×16 までの盤
 - 置ける場所と、裏返せる石の数の表示（アシストモード）
+- キーボードでの操作。盤の上では矢印キーで動き、Enter で石を置きます
 - ゲームの速さと、終了時のアニメーションの切り替え
 - 石、マス、枠線の色と、17 種類のテーマの変更
 
-設定はブラウザに保存されます。設定を変えたときと、ページを再読み込みしたときは、新しい対局が始まります。
+設定はブラウザに保存されます。色とテーマは対局中でも変えられます。ほかの設定を変えると、新しい対局が始まります（対局中なら、先に確認します）。ページを再読み込みしたときも、新しい対局になります。
 
 ## 動かし方
 
@@ -49,7 +50,7 @@ Ruby 4.0 と Rails 8.1 で動いています。
 |---|---|
 | `app/models/` | リバーシのルール、CPU、対局の進行、設定 |
 | `app/controllers/front_controller_controller.rb` | リクエストの解釈と、描画の指示の作成 |
-| `public/` | 画面（HTML、CSS、jQuery） |
+| `public/` | 画面（HTML、CSS、jQuery）。[reversigo](https://github.com/yuta-yoshinaga/reversigo) と共通で、直すときは reversigo 側を直します |
 | `test/` | テスト。71 局分の記録と照らし合わせ、対局の動作が変わっていないことも確かめます |
 | `scripts/` | 開発用のコマンド |
 
@@ -62,7 +63,8 @@ Docker のほかに、`jq` と Python 3 を使います。
 | `scripts/run.sh` | 開発用サーバーの起動 |
 | `scripts/test.sh` | テスト。`test/models/Reversi_test.rb` のようにパスを渡すと、そのファイルだけを実行 |
 | `scripts/lint.sh` | 静的解析（RuboCop） |
-| `scripts/check.sh` | すべての確認をまとめて実行 |
+| `scripts/check.sh` | 下の画面の確認を除く、すべての確認をまとめて実行 |
+| `scripts/shared-page.sh check` | 画面が reversigo の版と一致するかの確認（ネットワークが必要） |
 
 ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。
 
