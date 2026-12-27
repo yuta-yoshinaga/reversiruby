@@ -128,7 +128,8 @@ if [[ $sessions_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response (H
   exit 1
 fi
 
-for fail_at in 1 2; do
+# Calls 5 and 6 are the two moves.
+for fail_at in 1 5 6; do
   : >"$CURL_CALL_COUNT"
   set +e
   CURL_FAIL_AT=$fail_at bash -c 'set +e; source "$1/scripts/lib/smoke_checks.sh"; smoke_checks http://127.0.0.1:43210 "$2" Reversi test' _ "$root" "$tmp/jar" >"$tmp/check-failure-$fail_at.out" 2>&1
