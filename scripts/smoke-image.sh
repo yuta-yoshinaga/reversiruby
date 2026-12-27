@@ -19,3 +19,8 @@ base="http://$(docker port "$id" 10000/tcp | head -n1)"
 needle=$(grep -oi 'reversi' "$root/public/index.html" | head -n1)
 smoke_checks "$base" "$jar" "$needle" "$image"
 smoke_production_errors "$base"
+page_headers=$(curl -fsSI --max-time 10 "$base/js/func.js")
+if ! grep -Eiq '^cache-control:[[:space:]]*no-cache([[:space:]]|$)' <<< "$page_headers"; then
+  echo "missing cache-control on page files" >&2
+  exit 1
+fi
