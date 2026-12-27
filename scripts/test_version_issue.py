@@ -7,6 +7,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("version-issue.sh")
 TITLE = "Ruby / Rails の更新確認"
+# Another issue by the same bot, listed first, must never be touched.
+OTHER = {"number": 7, "title": "other", "author": {"login": "app/github-actions"}, "body": "other"}
 
 
 class VersionIssueTests(unittest.TestCase):
@@ -44,14 +46,14 @@ else: sys.exit(8)
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
 
     def set_issue(self, author="app/github-actions", body="old\n"):
-        self.issue_file.write_text(json.dumps([{"number": 42, "title": TITLE, "author": {"login": author}, "body": body}]))
+        self.issue_file.write_text(json.dumps([OTHER, {"number": 42, "title": TITLE, "author": {"login": author}, "body": body}]))
 
     def test_create_edit_same_body_and_close(self):
         self.assertEqual(self.invoke().returncode, 0)
-        self.assertEqual(self.calls()[-1][:2], ["issue", "create"])
+        self.assertEqual(self.calls()[-1], ["issue", "create", "--title", TITLE, "--body-file", str(self.body)])
         self.set_issue()
         self.assertEqual(self.invoke().returncode, 0)
-        self.assertEqual(self.calls()[-1][:2], ["issue", "edit"])
+        self.assertEqual(self.calls()[-1], ["issue", "edit", "42", "--body-file", str(self.body)])
         self.set_issue(body="needs update")
         before = len(self.calls())
         self.assertEqual(self.invoke().returncode, 0)
@@ -59,7 +61,7 @@ else: sys.exit(8)
         self.assertFalse(any(call[:2] == ["issue", "edit"] for call in self.calls()[before:]))
         self.body.write_text("")
         self.assertEqual(self.invoke().returncode, 0)
-        self.assertEqual([call[:2] for call in self.calls()][-2:], [["issue", "comment"], ["issue", "close"]])
+        self.assertEqual([call[:3] for call in self.calls()][-2:], [["issue", "comment", "42"], ["issue", "close", "42"]])
 
     def test_human_issue_with_same_title_is_untouched(self):
         self.set_issue(author="human")

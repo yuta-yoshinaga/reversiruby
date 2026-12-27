@@ -2,7 +2,7 @@
 set -euo pipefail
 body_file=${1:?usage: version-issue.sh <body-file>}
 title='Ruby / Rails の更新確認'
-issues=$(gh issue list --state open --json number,title,author,body)
+issues=$(gh issue list --state open --limit 1000 --json number,title,author,body)
 issue=$(printf '%s' "$issues" | jq -c --arg title "$title" '[.[] | select(.title == $title and .author.login == "app/github-actions")][0] // empty')
 if [ -s "$body_file" ]; then
   if [ -n "$issue" ]; then
