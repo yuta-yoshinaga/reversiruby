@@ -2,5 +2,6 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+python3 -m unittest "$root/scripts/test_check_versions.py" "$root/scripts/test_version_issue.py"
 "$root/scripts/dev.sh" ruby scripts/coverage_test.rb
 bash "$root/scripts/smoke_dev_test.sh"

@@ -12,4 +12,41 @@ updates:
       github-actions:
         patterns:
           - "*"
-  # Gem version update PRs are disabled; security PRs are created separately.
+        update-types: [minor, patch]
+  - package-ecosystem: bundler
+    directories:
+      - "/"
+      - "/docker/dev/lint"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+    groups:
+      gems:
+        patterns:
+          - "*"
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: rails
+        update-types: [version-update:semver-major, version-update:semver-minor]
+        # Review load_defaults when changing series; version-watch will report it.
+  - package-ecosystem: docker
+    directories:
+      - "/"
+      - "/docker/dev"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+    groups:
+      ruby-image:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: ruby
+        update-types: [version-update:semver-major, version-update:semver-minor]
+        # Review Gemfile and .rubocop.yml when changing series; version-watch will report it.
