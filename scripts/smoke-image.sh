@@ -18,3 +18,4 @@ id=$(docker run -d -p 127.0.0.1::10000 -e PORT=10000 "$image")
 base="http://$(docker port "$id" 10000/tcp | head -n1)"
 needle=$(grep -oi 'reversi' "$root/public/index.html" | head -n1)
 smoke_checks "$base" "$jar" "$needle" "$image"
+smoke_production_errors "$base"

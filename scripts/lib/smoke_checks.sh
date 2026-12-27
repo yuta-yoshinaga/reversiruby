@@ -22,3 +22,31 @@ smoke_checks() {
   smoke_expect '[SUCCESS]' 'DrawSingle' -- -c "$jar" -b "$jar" -d 'func=reversiPlay' -d 'y=2' -d 'x=4' "$base/FrontController"
   echo "$label smoke checks passed"
 }
+
+smoke_production_errors() {
+  local base=$1 body status
+  body=$(mktemp)
+
+  status=$(curl -sS --max-time 10 -o "$body" -w '%{http_code}' "$base/no-such-page") || {
+    rm -f "$body"
+    return 1
+  }
+  if [[ $status != 404 ]] || ! grep -qF "The page you were looking for doesn't exist." "$body" ||
+    grep -qE 'Routing Error|Rails.root' "$body"; then
+    echo "unexpected 404 response (HTTP $status)" >&2
+    rm -f "$body"
+    return 1
+  fi
+
+  status=$(curl -sS --max-time 10 -o "$body" -w '%{http_code}' -d 'func=setSetting' --data-urlencode 'para={broken' "$base/FrontController") || {
+    rm -f "$body"
+    return 1
+  }
+  if [[ $status != 500 ]] || ! grep -qF "We're sorry, but something went wrong." "$body" ||
+    grep -qF 'JSON::ParserError' "$body"; then
+    echo "unexpected 500 response (HTTP $status)" >&2
+    rm -f "$body"
+    return 1
+  fi
+  rm -f "$body"
+}

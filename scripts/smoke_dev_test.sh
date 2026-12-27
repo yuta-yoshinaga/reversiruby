@@ -21,27 +21,74 @@ cat >"$tmp/bin/curl" <<'CURL'
 #!/usr/bin/env bash
 set -euo pipefail
 args="$*"
-if [[ "$args" == *"/js/func.js"* ]]; then
-  printf 'FrontController\n'
+body=''
+status=''
+if [[ "$args" == *"/no-such-page"* ]]; then
+  if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
+    body='Routing Error Rails.root'
+    status=500
+  else
+    body="The page you were looking for doesn't exist."
+    status=404
+  fi
+elif [[ "$args" == *"/FrontController"* && "$args" == *"broken"* ]]; then
+  if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
+    body='JSON::ParserError Rails.root'
+  else
+    body="We're sorry, but something went wrong."
+  fi
+  status=500
+elif [[ "$args" == *"/js/func.js"* ]]; then
+  body='FrontController'
 elif [[ "$args" == *"/FrontController"* ]]; then
   if [[ "$args" == *"func=reversiPlay"* ]]; then
     if [[ ${CURL_PLAY_RESPONSE:-success} == success ]]; then
-      printf '[SUCCESS] DrawSingle\n'
+      body='[SUCCESS] DrawSingle'
     else
-      printf 'no move\n'
+      body='no move'
     fi
   else
-    printf '[SUCCESS]\n'
+    body='[SUCCESS]'
   fi
 elif [[ "$args" == *"127.0.0.1:43210/"* ]]; then
-  printf 'Reversi\n'
+  body='Reversi'
 else
   echo "unexpected curl command: $args" >&2; exit 2
+fi
+if [[ "$args" == *" -o "* ]]; then
+  out=${args#* -o }
+  out=${out%% *}
+  printf '%s' "$body" >"$out"
+  printf '%s' "$status"
+else
+  printf '%s\n' "$body"
 fi
 CURL
 chmod +x "$tmp/bin/docker" "$tmp/bin/curl"
 
+cat >"$tmp/bin/rails" <<'RAILS'
+#!/usr/bin/env bash
+printf 'rails env=%s secret=%s args=%s\n' "${RAILS_ENV:-}" "${SECRET_KEY_BASE:-}" "$*" >>"$ENTRYPOINT_CALLS"
+RAILS
+cat >"$tmp/bin/ruby" <<'RUBY'
+#!/usr/bin/env bash
+if [[ ${RUBY_FAIL:-} == yes ]]; then exit 7; fi
+printf '%s\n' 'generated-secret-value'
+RUBY
+chmod +x "$tmp/bin/rails" "$tmp/bin/ruby"
+
 export PATH="$tmp/bin:$PATH" DOCKER_CALLS="$tmp/docker.calls" DOCKER_RUNS="$tmp/docker.runs"
+
+# Prove the image smoke check rejects detailed development error pages.
+set +e
+CURL_PRODUCTION_ERRORS=development "$root/scripts/smoke-image.sh" deploy-test >"$tmp/production-failure.out" 2>&1
+production_failure_status=$?
+set -e
+if [[ $production_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response' "$tmp/production-failure.out"; then
+  echo "smoke-image.sh did not reject development error pages" >&2
+  exit 1
+fi
+CURL_PRODUCTION_ERRORS=success "$root/scripts/smoke-image.sh" deploy-test >/dev/null
 set +e
 CURL_PLAY_RESPONSE=failure "$root/scripts/smoke.sh" >"$tmp/failure.out" 2>&1
 failure_status=$?
@@ -72,6 +119,39 @@ grep -q '^rm -f container-id$' "$DOCKER_CALLS" || {
   echo "smoke-image.sh did not remove its container after success" >&2
   exit 1
 }
+
+export ENTRYPOINT_CALLS="$tmp/entrypoint.calls"
+: >"$ENTRYPOINT_CALLS"
+env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+grep -q '^rails env=production secret=generated-secret-value args=db:migrate$' "$ENTRYPOINT_CALLS" || {
+  echo "entrypoint.sh did not pass a generated secret to rails" >&2
+  exit 1
+}
+if grep -q 'generated-secret-value' "$tmp/entrypoint.out" "$tmp/entrypoint.err"; then
+  echo "entrypoint.sh logged the generated secret" >&2
+  exit 1
+fi
+
+: >"$ENTRYPOINT_CALLS"
+SECRET_KEY_BASE=provided-secret RAILS_ENV=development bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+grep -q '^rails env=development secret=provided-secret args=db:migrate$' "$ENTRYPOINT_CALLS" || {
+  echo "entrypoint.sh did not preserve the configured secret" >&2
+  exit 1
+}
+if grep -q 'provided-secret' "$tmp/entrypoint.out" "$tmp/entrypoint.err"; then
+  echo "entrypoint.sh logged the configured secret" >&2
+  exit 1
+fi
+
+: >"$ENTRYPOINT_CALLS"
+set +e
+RUBY_FAIL=yes env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+ruby_failure_status=$?
+set -e
+if [[ $ruby_failure_status -eq 0 ]] || [[ -s $ENTRYPOINT_CALLS ]]; then
+  echo "entrypoint.sh continued after secret generation failed" >&2
+  exit 1
+fi
 
 : >"$DOCKER_CALLS"
 set +e
