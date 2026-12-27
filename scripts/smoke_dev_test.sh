@@ -130,12 +130,13 @@ fi
 
 # Calls 5 and 6 are the two moves.
 for fail_at in 1 5 6; do
-  : >"$CURL_CALL_COUNT"
+  echo 0 >"$CURL_CALL_COUNT"
   set +e
   CURL_FAIL_AT=$fail_at bash -c 'set +e; source "$1/scripts/lib/smoke_checks.sh"; smoke_checks http://127.0.0.1:43210 "$2" Reversi test' _ "$root" "$tmp/jar" >"$tmp/check-failure-$fail_at.out" 2>&1
   checks_failure_status=$?
   set -e
-  if [[ $checks_failure_status -eq 0 ]] || grep -q 'smoke checks passed' "$tmp/check-failure-$fail_at.out"; then
+  if [[ $checks_failure_status -eq 0 || $(<"$CURL_CALL_COUNT") != "$fail_at" ]] ||
+    grep -q 'smoke checks passed' "$tmp/check-failure-$fail_at.out"; then
     echo "smoke_checks accepted curl failure at step $fail_at" >&2
     exit 1
   fi
