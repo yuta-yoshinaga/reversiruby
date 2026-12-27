@@ -101,6 +101,32 @@ class SharedPageTests(unittest.TestCase):
             after = {p.relative_to(self.root).as_posix(): p.read_bytes() for p in (self.root / "public").rglob("*") if p.is_file()}
             self.assertEqual(after, before)
 
+    def test_unknown_source_entries_fail_sync_and_check_without_changes(self):
+        self.sync()
+        version = self.root / "scripts" / "shared-page.version"
+        public = self.root / "public"
+        (public / "kept.txt").write_bytes(b"keep")
+        before_public = {p.relative_to(public).as_posix(): p.read_bytes() for p in public.rglob("*") if p.is_file()}
+        before_version = version.read_bytes()
+        for entry_name, is_dir in (("unknown file.txt", False), (".unknown-dir", True)):
+            with self.subTest(entry=entry_name):
+                entry = self.source / "public" / entry_name
+                if is_dir:
+                    entry.mkdir()
+                else:
+                    entry.write_bytes(b"unknown")
+                for command in (("sync", "v2.0.0"), ("check",)):
+                    result = self.invoke(*command)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(f"unknown entry in source public/: {entry_name}", result.stderr)
+                    after_public = {p.relative_to(public).as_posix(): p.read_bytes() for p in public.rglob("*") if p.is_file()}
+                    self.assertEqual(after_public, before_public)
+                    self.assertEqual(version.read_bytes(), before_version)
+                if is_dir:
+                    entry.rmdir()
+                else:
+                    entry.unlink()
+
     def test_sync_removes_old_files_keeps_404_and_writes_version(self):
         public = self.root / "public"
         (public / "js").mkdir()

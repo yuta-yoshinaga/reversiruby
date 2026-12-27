@@ -3,6 +3,7 @@ set -euo pipefail
 
 root=${SHARED_PAGE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 version_file="$root/scripts/shared-page.version"
+source_dirs=(js css images fonts)
 usage() {
   echo "usage: shared-page.sh sync <tag> | check" >&2
   exit 2
@@ -43,7 +44,15 @@ else
   source_root=$(find "$temp/archive" -mindepth 1 -maxdepth 1 -type d -print -quit)
 fi
 
-for name in js css images fonts; do
+for entry in "$source_root"/public/.[!.]* "$source_root"/public/..?* "$source_root"/public/*; do
+  [[ -e $entry || -L $entry ]] || continue
+  name=${entry##*/}
+  if [[ $name != index.html && ! " ${source_dirs[*]} " =~ " $name " ]]; then
+    echo "unknown entry in source public/: $name" >&2
+    exit 1
+  fi
+done
+for name in "${source_dirs[@]}"; do
   [[ -d "$source_root/public/$name" ]] || { echo "missing source public/$name" >&2; exit 1; }
 done
 [[ -f "$source_root/public/index.html" ]] || { echo "missing source public/index.html" >&2; exit 1; }
@@ -66,9 +75,9 @@ PY
 if [[ $command == sync ]]; then
   stage="$temp/public"
   mkdir "$stage"
-  for name in js css images fonts; do cp -a "$source_root/public/$name" "$stage/$name"; done
+  for name in "${source_dirs[@]}"; do cp -a "$source_root/public/$name" "$stage/$name"; done
   cp "$temp/index.html" "$stage/index.html"
-  for name in js css images fonts; do
+  for name in "${source_dirs[@]}"; do
     rm -rf "$root/public/$name"
     cp -a "$stage/$name" "$root/public/$name"
   done
@@ -84,7 +93,7 @@ status=0
 # Short names keep the report readable.
 ln -s "$(cd "$source_root/public" && pwd)" "$temp/expected"
 ln -s "$(cd "$root/public" && pwd)" "$temp/actual"
-for name in js css images fonts; do
+for name in "${source_dirs[@]}"; do
   if ! (cd "$temp" && diff -rq -- "expected/$name" "actual/$name") >&2; then status=1; fi
 done
 if ! cmp -s "$temp/index.html" "$root/public/index.html"; then

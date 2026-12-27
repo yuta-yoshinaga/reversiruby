@@ -22,7 +22,7 @@ scripts/scripts-test.sh
 scripts/hooks-test.sh   # after editing .claude/
 scripts/smoke.sh        # start a real server and check that a game can be saved
 scripts/smoke-image.sh <image>  # check a deploy image using its default command
-scripts/check.sh        # run all checks
+scripts/check.sh        # run all checks except shared-page.sh, which needs the network
 scripts/dev.sh <command>  # run an arbitrary command in the container
 scripts/shared-page.sh check  # compare public/ with the reversigo release it came from
 scripts/run.sh          # serve at http://127.0.0.1:3000
