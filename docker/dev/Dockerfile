@@ -1,13 +1,4 @@
-FROM ruby:2.6.7
-
-RUN sed -i 's|deb.debian.org|archive.debian.org|g; s|security.debian.org|archive.debian.org|g' /etc/apt/sources.list \
- && sed -i '/buster-updates/d' /etc/apt/sources.list \
- && apt-get -o Acquire::Check-Valid-Until=false update \
- && apt-get install -y --no-install-recommends nodejs \
- && rm -rf /var/lib/apt/lists/*
-
-# 2.4.22 is the last Bundler that supports Ruby 2.6.
-RUN gem install --no-document bundler:2.4.22
+FROM ruby:4.0.10-trixie
 
 WORKDIR /myapp
 COPY Gemfile Gemfile.lock ./
