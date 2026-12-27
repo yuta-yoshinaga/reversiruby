@@ -73,7 +73,7 @@ Docker のほかに、`jq` と Python 3 を使います。
 | `develop` | [開発環境](https://reversiruby-dev.onrender.com/) |
 | `master` | [本番環境](https://reversiruby.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversiruby/releases) も作られます |
 
-gem、Ruby の修正版、GitHub Actions の更新は、Dependabot が週 1 回 Pull Request にします。Ruby と Rails の新しい系列やサポート終了は、issue で知らせます。どちらも自動ではマージしません。
+gem、Ruby の修正版、GitHub Actions の更新は、Renovate が週 1 回 Pull Request にします。脆弱性の修正は、Dependabot が Pull Request にします。Ruby と Rails の新しい系列やサポート終了は、issue で知らせます。いずれも自動ではマージしません。
 
 ## ライセンス
 

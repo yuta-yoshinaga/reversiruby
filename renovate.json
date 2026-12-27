@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
+  "baseBranchPatterns": ["develop"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* 0-8 * * 1"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "vulnerabilityAlerts": { "enabled": false },
+  "packageRules": [
+    {
+      "description": "Small updates arrive as one PR",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "non-major updates",
+      "groupSlug": "non-major"
+    },
+    {
+      "description": "Offer Ruby and Rails patches even when a newer series exists",
+      "matchDepNames": ["ruby", "rails"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "A new Ruby or Rails series needs a person; version-watch.yml reports it",
+      "matchDepNames": ["ruby", "rails"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "This workflow runs only on a production release, so no PR check tries it",
+      "matchFileNames": [".github/workflows/release-tag.yml"],
+      "groupName": "release actions",
+      "groupSlug": "release-actions"
+    }
+  ]
+}
