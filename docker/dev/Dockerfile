@@ -6,10 +6,13 @@ RUN sed -i 's|deb.debian.org|archive.debian.org|g; s|security.debian.org|archive
  && apt-get install -y --no-install-recommends nodejs \
  && rm -rf /var/lib/apt/lists/*
 
+# 2.4.22 is the last Bundler that supports Ruby 2.6.
+RUN gem install --no-document bundler:2.4.22
+
 WORKDIR /myapp
 COPY Gemfile Gemfile.lock ./
-RUN bundle install --jobs 8
+RUN BUNDLE_FROZEN=true bundle install --jobs 8
 
 COPY docker/dev/lint/Gemfile docker/dev/lint/Gemfile.lock /opt/lint/
-RUN BUNDLE_GEMFILE=/opt/lint/Gemfile bundle install
+RUN BUNDLE_FROZEN=true BUNDLE_GEMFILE=/opt/lint/Gemfile bundle install
 
