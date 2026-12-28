@@ -54,6 +54,12 @@ Ruby 4.0 と Rails 8.1 で動いています。
 | `test/` | テスト。71 局分の記録と照らし合わせ、対局の動作が変わっていないことも確かめます |
 | `scripts/` | 開発用のコマンド |
 
+## ほかの言語の版
+
+同じリバーシを、ほかの言語でも作っています。
+
+[Go](https://github.com/yuta-yoshinaga/reversigo) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
+
 ## 開発
 
 Docker のほかに、`jq` と Python 3 を使います。
@@ -75,7 +81,7 @@ Docker のほかに、`jq` と Python 3 を使います。
 | `develop` | [開発環境](https://reversiruby-dev.onrender.com/) |
 | `master` | [本番環境](https://reversiruby.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversiruby/releases) も作られます |
 
-gem、Ruby の修正版、GitHub Actions の更新は、Renovate が週 1 回 Pull Request にします。脆弱性の修正は、Dependabot が Pull Request にします。Ruby と Rails の新しい系列やサポート終了は、issue で知らせます。reversigo の画面が新しくなると、週 1 回の確認で Pull Request が作られます。いずれも自動ではマージしません。
+依存関係と画面の更新は自動で Pull Request になり、マージは人が行います。詳しくは [CLAUDE.md](CLAUDE.md) を見てください。
 
 ## ライセンス
 
