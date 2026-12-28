@@ -71,6 +71,31 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal({}, unknown.fetch('callbacks'))
   end
 
+  test 'every move without a saved game is a conflict and starts no game' do
+    moves = (0...20).to_a.product((0...20).to_a)
+    statuses = moves.map do |y, x|
+      reset!
+      post '/FrontController', params: { func: 'reversiPlay', y: y, x: x }
+      response.status
+    end
+    assert_equal({ 409 => 400 }, statuses.tally)
+    assert_equal({ 'auth' => '', 'callbacks' => {} }, JSON.parse(response.body))
+
+    # The refused move saved no game, so the next one is refused too.
+    request_func('reversiPlay', y: 8, x: 9)
+    assert_response :conflict
+  end
+
+  test 'reset without a saved game is a conflict and setSetting starts one' do
+    assert_equal({ 'auth' => '', 'callbacks' => {} }, request_func('reset'))
+    assert_response :conflict
+
+    assert_equal OPENING, board(request_func('setSetting', para: setting))
+    assert_response :success
+    assert_equal OPENING, board(request_func('reset'))
+    assert_response :success
+  end
+
   test 'malformed setting JSON raises parser error' do
     assert_raises(JSON::ParserError) { post '/FrontController', params: { func: 'setSetting', para: '{broken' } }
   end

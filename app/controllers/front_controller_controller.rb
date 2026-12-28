@@ -15,6 +15,12 @@ class FrontControllerController < ApplicationController
 	      end
 	    end
 =end
+		# A new game here would answer for the lost one, so let the page start it with setSetting.
+		if session[:rvPlay].nil? && ["reversiPlay", "reset"].include?(params[:func]) then
+			render :json => { :auth => "", :callbacks => {} }, :status => :conflict
+			return
+		end
+
 		rvPlay = nil
 		if session[:rvPlay] then
 			# オブジェクト生成済み
