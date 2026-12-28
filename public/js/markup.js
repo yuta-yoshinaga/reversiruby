@@ -149,18 +149,18 @@ var REVERSI_MARKUP = `
                         <hr>
                     </div>
                     <div class="appMenuGrp col-sm-4 col-xs-6" id="mPlayerColor1">
-                        <div>プレイヤー1のコマの色</div>
+                        <div>プレイヤー1の石の色</div>
                         <hr>
                         <div>
-                            <input id="playerColor1" type="text" class="minicolor" aria-label="プレイヤー1のコマの色" data-control="wheel" value="#000000" style="height:34px;">
+                            <input id="playerColor1" type="text" class="minicolor" aria-label="プレイヤー1の石の色" data-control="wheel" value="#000000" style="height:34px;">
                         </div>
                         <hr>
                     </div>
                     <div class="appMenuGrp col-sm-4 col-xs-6" id="mPlayerColor2">
-                        <div>プレイヤー2のコマの色</div>
+                        <div>プレイヤー2の石の色</div>
                         <hr>
                         <div>
-                            <input id="playerColor2" type="text" class="minicolor" aria-label="プレイヤー2のコマの色" data-control="wheel" value="#ffffff" style="height:34px;">
+                            <input id="playerColor2" type="text" class="minicolor" aria-label="プレイヤー2の石の色" data-control="wheel" value="#ffffff" style="height:34px;">
                         </div>
                         <hr>
                     </div>
