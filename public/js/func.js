@@ -1,22 +1,22 @@
 var reversiSetting = new ReversiSetting();
 var storage = localStorage;
 
-// *** 画面を置くサイトごとの違い。Reversi.start の第 2 引数で変えられる *** //
+// What differs between the sites that use this page. The second argument of Reversi.start changes it.
 var siteOptions = {
-    url: './FrontController', // 命令の送り先
-    assets: './', // css/theme がある場所
-    storage: 'go', // 保存する名前の末尾
-    headers: {}, // 命令に付けるヘッダー
-    para: 'json', // 設定の送り方（json: JSON の文字列、fields: フォームの項目）
-    dialect: 'current', // 応答と設定の項目名（current、legacy）
-    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult'] // サーバーが対応しているもの
+    url: './FrontController', // where commands are sent
+    assets: './', // the directory that contains css/theme
+    storage: 'go', // the end of the names in localStorage
+    headers: {}, // headers for each command
+    para: 'json', // how settings are sent (json: a JSON string, fields: form fields)
+    dialect: 'current', // the names in replies and settings (current, legacy)
+    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'] // what the server supports
 };
 
 function can(feature) {
     return siteOptions.features.indexOf(feature) >= 0;
 }
 
-// *** 設定をサーバーの形にする。legacy の項目名は mMode など *** //
+// settingToSend puts the settings into the form of the server. The legacy names are mMode and so on.
 function settingToSend(setting) {
     var para = setting;
     if (siteOptions.dialect == 'legacy') {
@@ -26,10 +26,10 @@ function settingToSend(setting) {
     return siteOptions.para == 'fields' ? para : $.stringify(para);
 }
 
-// *** 応答からイベントの一覧を取り出す *** //
+// eventsOf returns the list of events in a reply.
 function eventsOf(response) {
     if (siteOptions.dialect != 'legacy') return response.Callbacks.Funcs;
-    var funcs = response.callbacks.funcs || []; // 一覧か、"0" から始まる番号の付いたオブジェクト。空なら無いこともある
+    var funcs = response.callbacks.funcs || []; // a list, or an object with the keys "0", "1", ...; without events it can be missing
     var events = [];
     Object.keys(funcs).forEach(function(key) {
         var event = { Function: funcs[key].func };
@@ -37,7 +37,8 @@ function eventsOf(response) {
             var value = funcs[key]['param' + i];
             event['Param' + i] = value == null ? '' : String(value);
         }
-        // 終局の合図は題名だけ。プレイヤーが空の結果は、戦績に数えない
+        // The title is the only sign that the game is over. A result without a player does not
+        // count for the record.
         if (event.Function == 'ViewMsgDlg' && event.Param1 == 'ゲーム終了') events.push({ Function: 'GameResult' });
         events.push(event);
     });
@@ -45,10 +46,13 @@ function eventsOf(response) {
 }
 
 var Reversi = {
-    // *** element の中に画面を作って始める。1 ページに 1 つだけ *** //
+    // start creates the page inside element. A document can have one of them.
     start: function(element, options) {
+        // A legacy server has none of the additional features, unless the options name some.
+        if (options && options.dialect == 'legacy') siteOptions.features = [];
         $.extend(siteOptions, options);
         $(element).html(REVERSI_MARKUP);
+        if (!can('Type3')) $('#mType input[value="3"]').parent().remove();
         if (!can('Moves')) $('#mRecord').prevAll().remove();
         if (!can('GameResult')) $('#mRecord').prev('hr').addBack().nextAll().addBack().remove();
         $(startPage);
@@ -57,21 +61,27 @@ var Reversi = {
 };
 
 function startPage() {
-    var sending = false; // 応答待ち
-    var drawing = false; // 応答の描画中
-    var gameReady = false; // サーバーで画面の設定の対局が始まっている
-    var boardStale = false; // 応答を受け取れず、盤が古いかもしれない
-    // 対局の始め方（resume: 続きがあれば再開、setSetting: 新しい対局）
-    // 新しい対局を始められないまま再読み込みしても、前の対局に戻さない
+    var sending = false; // waiting for a reply
+    var drawing = false; // drawing a reply
+    var gameReady = false; // the server has a game with the settings of the page
+    var boardStale = false; // a reply was lost, so the board may be out of date
+    // How to start: resume continues an unfinished game, setSetting starts a new one.
+    // A new game that could not be started yet stays wanted after a reload, instead of the old game.
     var startCommand = can("resume") && !sessionStorage.getItem("newGame") ? "resume" : "setSetting";
-    var startAgain = false; // 応答を待ってから対局を始める
+    var startAgain = false; // start a game as soon as the reply has arrived
     var timers = [];
-    var resultCounted = false; // この対局の結果を戦績に数えた
+    var resultCounted = false; // the result of this game is in the record
+
+    // data-busy is true while the page ignores the board. The browser tests wait for it.
+    function showBusy() {
+        $('.reversi_field').attr('data-busy', String(sending || drawing));
+    }
 
     function callbacks(obj, undone) {
         var wait_time = 0;
         var result = findResult(obj);
         drawing = true;
+        showBusy();
         Object.keys(obj).forEach(function(key) {
             if (obj[key].Function == "Wait") {
                 wait_time += Number(obj[key].Param1);
@@ -82,7 +92,7 @@ function startPage() {
                     else viewMsgDlg(param.Param1, param.Param2, 3000);
                 } else if (param.Function == "Moves") {
                     showMoves(param.Param1);
-                    // 押せなくなったボタンに残ると、キー操作の位置が失われる
+                    // A disabled button would keep the focus, and the keyboard would lose its place.
                     if (!param.Param2 && $('.undo').is(':focus')) $('.square-wrapper[tabindex="0"]').focus();
                     $('.undo').prop('disabled', !param.Param2);
                 } else if (param.Function == "LastMove") {
@@ -107,10 +117,12 @@ function startPage() {
         timers.forEach(clearTimeout);
         timers = [];
         drawing = false;
+        showBusy();
     }
 
     function send(data, onSuccess, onFail) {
         sending = true;
+        showBusy();
         var notice = setTimeout(function() {
             $('.net_msg').show();
         }, 500);
@@ -118,17 +130,19 @@ function startPage() {
             url: siteOptions.url,
             type: 'POST',
             dataType: 'json',
-            timeout: 90000, // 停止中のサーバーは起動に時間がかかる
+            timeout: 90000, // a sleeping server takes a while to start
             headers: siteOptions.headers,
             data: data,
         }).always(function() {
             clearTimeout(notice);
             $('.net_msg').hide();
             sending = false;
+            showBusy();
         }).done(function(response) {
             $('.game_msg.connection').remove();
             var events = eventsOf(response);
-            // 描画の前や途中でリセットしても数える。描き直しで同じ結果が届いても、数えるのは 1 回だけ
+            // Count the result even if the game is reset before or while it is drawn, but only once
+            // when it is drawn again.
             var result = findResult(events);
             if (result && !resultCounted) {
                 resultCounted = true;
@@ -153,7 +167,7 @@ function startPage() {
         startGame();
     }
 
-    // *** 画面の設定で対局を始める *** //
+    // startGame starts a game with the settings of the page.
     function startGame() {
         stopDrawing();
         $('.game_msg').remove();
@@ -169,7 +183,7 @@ function startPage() {
         }, connectionError);
     }
 
-    // *** サーバーに対局が残っていないので、同じ設定で始め直す *** //
+    // gameLost starts again with the same settings, because the server no longer has the game.
     function gameLost() {
         var focused = $('.square-wrapper:focus');
         var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
@@ -179,14 +193,15 @@ function startPage() {
         viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
     }
 
-    // *** legacy のサーバーは対局が切れても知らせない。置けるはずのマスを断られたら、切れている *** //
+    // Some legacy servers answer 409 when the game is lost, but others do not report it. With those,
+    // the game is lost when the server refuses a square that the page shows as legal.
     function refusedLegalMove(data, events) {
         return siteOptions.dialect == 'legacy' && data.func == 'reversiPlay' &&
             Number(squareAt(data.y, data.x).data('drawn')[3]) > 0 &&
             events.some(function(event) { return event.Function == 'ViewMsgDlg' && event.Param1 == 'エラー'; });
     }
 
-    // *** 対局を進める（手を打つ、待ったをする） *** //
+    // command carries on the game with a move or an undo.
     function command(data) {
         if (sending || drawing) return;
         if (!gameReady) {
@@ -198,7 +213,7 @@ function startPage() {
             viewMsgDlg('通信が切れました', '対局の続きが分からないため、同じ設定で新しい対局を始めます。', 10000);
             return;
         }
-        // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
+        // The server may have played the move whose reply was lost, so draw the board again first.
         var sent = boardStale ? { func: "redraw" } : data;
         send(sent, function(events) {
             boardStale = false;
@@ -239,29 +254,26 @@ function startPage() {
     if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
     else storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
     setColors(reversiSetting, reversiSetting, new ReversiSetting());
-    // *** 設定値をメニューに反映 *** //
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
     showRecord();
     $('.game_msgs').on('click', '.close', function() {
         $(this).parent().remove();
     });
-    // *** マスを用意 *** //
     appInit();
     startGame();
-    // *** 対局の途中か。最初の 4 個より石が多ければ、手が進んでいる *** //
+    // playing reports whether a game is going on. More than the first 4 stones means that somebody has moved.
     function playing() {
-        // 最初の応答が来るまでは、続きの対局があるかもしれない
+        // Until the first reply arrives, there may be a game to continue.
         if (!gameReady) return startCommand == "resume";
         return !resultCounted && $('.stone_black, .stone_white').length > 4;
     }
-    // *** クリックイベント *** //
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
         var curY = $(this).data('y');
         command({ func: "reversiPlay", y: curY, x: curX });
     });
-    // *** 盤のキー操作。Tab で止まるのは、最後にいた 1 マスだけ *** //
+    // Keys on the board. Tab stops only at the square that had the focus last.
     $('.reversi_field').on('focus', '.square-wrapper', function() {
         $('.square-wrapper[tabindex="0"]').attr('tabindex', -1);
         $(this).attr('tabindex', 0);
@@ -277,12 +289,12 @@ function startPage() {
         if (target) squareAt(target[0], target[1]).focus();
         else if ((e.key == 'Enter' || e.key == ' ') && !e.originalEvent.repeat) $(this).click();
         else if (e.key != 'Enter' && e.key != ' ') return;
-        e.preventDefault(); // 矢印とスペースで画面を動かさない
+        e.preventDefault(); // the arrows and the space bar must not scroll the page
     });
     $('.reversi_field').on('click', '.undo', function() {
         command({ func: "undo" });
     });
-    // *** 戦績を消す。元に戻せないので確かめる *** //
+    // Clearing the record cannot be undone, so ask first.
     $('#recordModal').on('click', '.clear', function() {
         $('#recordModal').addClass('asking').find('.keep_record').focus();
     }).on('click', '.keep_record, .clear_record', function() {
@@ -303,7 +315,7 @@ function startPage() {
     }).on('hidden.bs.modal', function() {
         $('.reset').focus();
     }).on('click', '.btn-primary', newGame);
-    // *** 設定画面で選んだ値を読む *** //
+    // chosenSetting returns the values chosen in the dialog.
     function chosenSetting() {
         var setting = $.extend({}, reversiSetting);
         setting.Mode = Number($("#mMode .active input").val());
@@ -346,7 +358,7 @@ function startPage() {
         return setting;
     }
 
-    // *** 選んだ設定を保存して使う *** //
+    // applySetting stores the chosen settings and uses them.
     function applySetting(setting) {
         var newPlay = playSettings(setting) !== playSettings(reversiSetting);
         reversiSetting = setting;
@@ -354,7 +366,7 @@ function startPage() {
         $('#appMenuModal').modal('hide');
         set_theme(reversiSetting.Theme);
         if (!newPlay) {
-            // *** 見た目だけの変更なら対局を続ける *** //
+            // Only the look changes, so the game goes on.
             redrawSquares();
             return;
         }
@@ -365,9 +377,9 @@ function startPage() {
     $('#appMenuModal').on('click', '.apply', function() {
         var setting = chosenSetting();
         if (playing() && playSettings(setting) !== playSettings(reversiSetting)) {
-            // *** まだ保存しない。保存すると、再読み込みで今の対局を続けられなくなる *** //
+            // Do not store the settings yet. After a reload, the game could not continue with them.
             $('#appMenuModal').addClass('asking').find('.back').focus();
-            // *** 「適用」を続けて 2 回押しても、確認に答えたことにしない *** //
+            // A second click on the apply button must not answer the question.
             var start = $('#appMenuModal .start').prop('disabled', true);
             setTimeout(function() { start.prop('disabled', false); }, 700);
         } else {
@@ -381,14 +393,13 @@ function startPage() {
         $('#appMenuModal').removeClass('asking').find('.apply').focus();
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
-        // *** デフォルト設定（適用するまで反映しない） *** //
+        // The defaults have no effect until they are applied.
         set_menu_ui(new ReversiSetting());
     });
-    // *** ダイアログクローズイベント *** //
     $('#appMenuModal').on('hidden.bs.modal', function() {
-        // *** 適用せずに閉じたら元の設定に戻す *** //
+        // Closing without applying brings back the current settings.
         $('#appMenuModal').removeClass('asking');
-        $('.setting').focus(); // 盤ごと作り直されたあとも、キー操作の位置を保つ
+        $('.setting').focus(); // keeps the place of the keyboard, also after the board was built again
         set_menu_ui(reversiSetting);
     });
 
@@ -398,7 +409,6 @@ function startPage() {
             clearTimeout(rs_timer);
         }
         rs_timer = setTimeout(function() {
-            // *** 画面リサイズ処理 *** //
             set_masu_size_squer();
         }, 200);
     });
@@ -408,7 +418,7 @@ function cnvHexToRgb(hexVal) {
     var str = hexVal.toString();
 
     if (str.length < 6) {
-        // #abcをa,b,cに分割
+        // split #abc into a, b, c
         var hex_3digit = str.match(/^#([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})/);
         // aa
         var hex_r = hex_3digit[1] + hex_3digit[1];
@@ -417,7 +427,7 @@ function cnvHexToRgb(hexVal) {
         // cc
         var hex_b = hex_3digit[3] + hex_3digit[3];
     } else {
-        // #abcdefをab,cd,efに分割
+        // split #abcdef into ab, cd, ef
         var hex_6digit = str.match(/^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})/);
         // ab
         var hex_r = hex_6digit[1];
@@ -427,7 +437,6 @@ function cnvHexToRgb(hexVal) {
         var hex_b = hex_6digit[3];
     }
 
-    // 16進数から10進数へ
     var rgb_r = parseInt(hex_r, 16);
     var rgb_g = parseInt(hex_g, 16);
     var rgb_b = parseInt(hex_b, 16);
@@ -445,12 +454,11 @@ function cnvRgbToHex(r, g, b) {
     var rgb_g = g.toString(10);
     var rgb_b = b.toString(10);
 
-    // 10進数から16進数へ
     var hex_r = (parseInt(rgb_r)).toString(16);
     var hex_g = (parseInt(rgb_g)).toString(16);
     var hex_b = (parseInt(rgb_b)).toString(16);
 
-    // 1桁の場合は0をつける
+    // two digits for each color
     hex_r = hex_r.replace(/(^[0-9a-fA-F]{1}$)/, '0$1');
     hex_g = hex_g.replace(/(^[0-9a-fA-F]{1}$)/, '0$1');
     hex_b = hex_b.replace(/(^[0-9a-fA-F]{1}$)/, '0$1');
@@ -484,12 +492,12 @@ function set_menu_ui(setting) {
     ele = $('#mBorderColor input').minicolors('value', setting.BorderColor);
 }
 
-// *** 対局の進み方に関わる設定（テーマと色は含まない） *** //
+// playSettings returns the settings that affect the game, so not the theme and the colors.
 function playSettings(s) {
     return [s.Mode, s.Type, s.Player, s.Assist, s.GameSpd, s.EndAnim, s.MasuCnt].join();
 }
 
-// *** 色を設定する。色として読めない値の代わりに fallback の色を使う *** //
+// setColors sets the colors, and takes the one of fallback for a value that is no color.
 function setColors(setting, colors, fallback) {
     ['PlayerColor1', 'PlayerColor2', 'BackGroundColor', 'BorderColor'].forEach(function(key) {
         var valid = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colors[key]);
@@ -505,7 +513,7 @@ function set_theme(theme) {
 function set_masu_size_squer() {
     var devHeight = $(window).height();
     var devWidth = $(window).width();
-    var messageHeight = 100; // 盤の下のメッセージとボタン
+    var messageHeight = 100; // the texts and buttons below the board
     var sideMargin = 10;
     var masuSize;
     var viewSize;
@@ -524,7 +532,8 @@ function set_masu_size_squer() {
     });
 }
 
-// *** メッセージを盤の下か右の空きに出す。どちらも狭ければ盤に重ねる *** //
+// placeMessages shows messages in the free space below or beside the board, or over the board when
+// both are too small.
 function placeMessages(below, beside) {
     var isBelow = below >= 135;
     var isBeside = !isBelow && beside >= 200;
@@ -552,10 +561,8 @@ function appInit() {
         }
     }
     $('.reversi_field').append('<div class="clearfix"><\/div>');
-    // *** メッセージ領域配置 *** //
     $('.reversi_field').append('<div class="cur_col_msg"><\/div>');
     $('.reversi_field').append('<div class="cur_sts_msg"><\/div>');
-    // *** ボタン配置 *** //
     var buttons = $('<div class="game_buttons"><\/div>').appendTo('.reversi_field');
     buttons.append('<button type="button" class="btn btn-primary btn-sm reset">リセット<\/button>');
     buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button>');
@@ -575,16 +582,18 @@ function drawAll() {
     });
 }
 
-// *** 今の盤を、設定の色で描き直す *** //
+// redrawSquares draws the current board again with the colors of the settings.
 function redrawSquares() {
     $('.reversi_field .square-wrapper').each(function() {
         $(this).css('border-color', reversiSetting.BorderColor);
         drawSingle.apply(null, $(this).data('drawn'));
     });
     showMoves($('#recordModal').data('moves'));
+    $('.cur_col_msg, .cur_sts_msg').each(function() { showPlayers($(this), $(this).text()); });
 }
 
-// *** メッセージを盤の上に出す。duration ミリ秒で消える。0 なら残り、閉じるボタンが付く *** //
+// viewMsgDlg shows a message that goes away after duration milliseconds. With 0 it stays and has a
+// close button.
 function viewMsgDlg(title, msg, duration) {
     var ele = $('<div class="game_msg"><\/div>');
     if (title) ele.append($('<strong><\/strong>').text(title));
@@ -597,16 +606,28 @@ function viewMsgDlg(title, msg, duration) {
     return ele.appendTo('.game_msgs');
 }
 
+// showPlayers shows a text with the stone of the player before each player's name.
+function showPlayers(ele, text) {
+    ele.empty().append(text.split(/(?=プレイヤー[12])/).map(function(part) {
+        var player = part.match(/^プレイヤー([12])/);
+        return player ? [stoneOf(player[1])[0], document.createTextNode(part)] : document.createTextNode(part);
+    }).flat());
+}
+
+function stoneOf(player) {
+    return $('<span class="stone"><\/span>').css('background-color', reversiSetting['PlayerColor' + player]);
+}
+
 function squareAt(y, x) {
     return $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]');
 }
 
-// *** マスの名前。左上が a1 *** //
+// squareName returns the name of a square. The upper left corner is a1.
 function squareName(y, x) {
     return String.fromCharCode(97 + Number(x)) + (Number(y) + 1);
 }
 
-// *** 直前に置かれた石に印を付ける（-1 なら印を消す） *** //
+// markLastMove marks the last stone. With -1 it only removes the mark.
 function markLastMove(y, x, undone) {
     $('.last_move').removeClass('last_move');
     var square = squareAt(y, x).addClass('last_move');
@@ -617,7 +638,7 @@ function markLastMove(y, x, undone) {
     $('.last_move_text').text(text);
 }
 
-// *** 棋譜を出す。"1e3 2f3" は、プレイヤー1がe3、プレイヤー2がf3 *** //
+// showMoves lists the moves. "1e3 2f3" means that player 1 moved to e3 and player 2 to f3.
 function showMoves(text) {
     var moves = text ? text.split(' ') : [];
     $('#recordModal').data('moves', text);
@@ -625,20 +646,20 @@ function showMoves(text) {
     $('#recordModal .moves').empty().append(moves.map(function(move) {
         var player = Number(move.charAt(0));
         if (!player) return $('<li class="unknown"><\/li>').text('ここまでの手は残っていません');
-        var stone = $('<span class="stone"><\/span>').css('background-color', reversiSetting['PlayerColor' + player]);
-        return $('<li><\/li>').append(stone, $('<span class="sr-only"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
+        return $('<li><\/li>').append(stoneOf(player), $('<span class="sr-only"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
     }));
 }
 
-// *** 戦績（CPUの強さごとの勝ち、負け、引き分け） *** //
-var RECORD_LEVELS = ['弱い', '普通', '強い'];
+// The record: wins, losses and draws for each level of the CPU.
+// The order is that of the setting Type. The level between normal and strong was added later, as 3.
+var RECORD_LEVELS = ['弱い', '普通', '強い', 'やや強い'];
 
 function loadRecord() {
     var saved = null;
     try {
         saved = JSON.parse(storage.getItem('record-' + siteOptions.storage));
     } catch (e) {
-        // 読めない戦績は 0 から数え直す
+        // an unreadable record counts from 0 again
     }
     return RECORD_LEVELS.map(function(_, level) {
         var counts = saved && saved[level] || {};
@@ -650,9 +671,9 @@ function loadRecord() {
     });
 }
 
-// *** 結果を数える。別のタブが設定を変えることがあるので、画面の設定ではなく結果の値を使う *** //
+// countResult counts a result. It uses the level in the result, because another tab can change the settings.
 function countResult(result) {
-    var player = Number(result.Param2); // 二人対戦なら 0
+    var player = Number(result.Param2); // 0 for two players
     var record = loadRecord();
     var counts = record[Number(result.Param3)];
     if (!player || !counts) return;
@@ -661,7 +682,7 @@ function countResult(result) {
     try {
         storage.setItem('record-' + siteOptions.storage, JSON.stringify(record));
     } catch (e) {
-        return; // 保存できなくても、結果の表示は続ける
+        return; // the result is still shown when it cannot be stored
     }
     showRecord();
 }
@@ -679,7 +700,8 @@ function recordText(level) {
 }
 
 function showRecord() {
-    $('#mRecord ul').empty().append(RECORD_LEVELS.map(function(_, level) {
+    var levels = can('Type3') ? [0, 1, 3, 2] : [0, 1, 2]; // the weakest first
+    $('#mRecord ul').empty().append(levels.map(function(level) {
         return $('<li><\/li>').text(recordText(level));
     }));
 }
@@ -690,7 +712,7 @@ function drawSingle(y, x, sts, bk, text) {
     tgtEle.data('drawn', [y, x, sts, bk, text]);
     var state = Number(sts) ? 'プレイヤー' + sts + 'の石' : Number(bk) ? '置けます' : '空き';
     tgtEle.attr('aria-label', squareName(y, x) + ' ' + state);
-    // *** 石の状態変更 *** //
+    // The stone.
     if (sts == REVERSI_STS_NONE) {
         tgtEle2.removeClass('stone_white');
         tgtEle2.removeClass('stone_black');
@@ -704,14 +726,13 @@ function drawSingle(y, x, sts, bk, text) {
         tgtEle2.removeClass('stone_black');
         tgtEle2.css('background-color', reversiSetting.PlayerColor2);
     }
-    // *** マスの状態変更 *** //
+    // The square.
     var bkCol = reversiSetting.BackGroundColor;
     if (bk == 1) {
         tgtEle.removeClass('cell_back_green');
         tgtEle.removeClass('cell_back_magenta');
         tgtEle.removeClass('cell_back_red');
         tgtEle.addClass('cell_back_blue');
-        // *** 色変換 *** //
         var cnvCol = cnvHexToRgb(bkCol);
         cnvCol.g -= 127;
         if (cnvCol.g < 0) cnvCol.g += 255;
@@ -723,7 +744,6 @@ function drawSingle(y, x, sts, bk, text) {
         tgtEle.removeClass('cell_back_magenta');
         tgtEle.addClass('cell_back_red');
         tgtEle.removeClass('cell_back_blue');
-        // *** 色変換 *** //
         var cnvCol = cnvHexToRgb(bkCol);
         cnvCol.r += 255;
         if (255 < cnvCol.r) cnvCol.r -= 255;
@@ -737,7 +757,6 @@ function drawSingle(y, x, sts, bk, text) {
         tgtEle.addClass('cell_back_magenta');
         tgtEle.removeClass('cell_back_red');
         tgtEle.removeClass('cell_back_blue');
-        // *** 色変換 *** //
         var cnvCol = cnvHexToRgb(bkCol);
         cnvCol.r += 255;
         if (255 < cnvCol.r) cnvCol.r -= 255;
@@ -751,7 +770,7 @@ function drawSingle(y, x, sts, bk, text) {
         tgtEle.removeClass('cell_back_blue');
     }
     tgtEle.css('background-color', bkCol);
-    // *** テキストの状態変更 *** //
+    // The number of stones that a move would turn.
     if (text == '0' || text == 0) {
         text = "";
     }
@@ -759,9 +778,9 @@ function drawSingle(y, x, sts, bk, text) {
 }
 
 function curColMsg(text) {
-    $('.cur_col_msg').text(text);
+    showPlayers($('.cur_col_msg'), text);
 }
 
 function curStsMsg(text) {
-    $('.cur_sts_msg').text(text);
+    showPlayers($('.cur_sts_msg'), text);
 }
