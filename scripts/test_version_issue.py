@@ -39,14 +39,14 @@ else: sys.exit(8)
     def tearDown(self):
         self.temp.cleanup()
 
-    def invoke(self):
-        return subprocess.run(["bash", str(SCRIPT), str(self.body)], env=self.env, capture_output=True, text=True)
+    def invoke(self, *args):
+        return subprocess.run(["bash", str(SCRIPT), str(self.body), *args], env=self.env, capture_output=True, text=True)
 
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
 
-    def set_issue(self, author="app/github-actions", body="old\n"):
-        self.issue_file.write_text(json.dumps([OTHER, {"number": 42, "title": TITLE, "author": {"login": author}, "body": body}]))
+    def set_issue(self, author="app/github-actions", body="old\n", title=TITLE):
+        self.issue_file.write_text(json.dumps([OTHER, {"number": 42, "title": title, "author": {"login": author}, "body": body}]))
 
     def test_create_edit_same_body_and_close(self):
         self.assertEqual(self.invoke().returncode, 0)
@@ -71,6 +71,18 @@ else: sys.exit(8)
     def test_list_failure_propagates(self):
         self.env["GH_FAIL"] = "1"
         self.assertNotEqual(self.invoke().returncode, 0)
+
+    def test_custom_title_is_used_for_create_and_search(self):
+        title = "画面の更新が止まっています"
+        self.assertEqual(self.invoke(title).returncode, 0)
+        self.assertEqual(self.calls()[-1], ["issue", "create", "--title", title, "--body-file", str(self.body)])
+        self.set_issue()
+        self.assertEqual(self.invoke(title).returncode, 0)
+        self.assertEqual(self.calls()[-1][:2], ["issue", "create"])
+        self.set_issue(title=title)
+        self.assertEqual(self.invoke(title).returncode, 0)
+        self.assertEqual(self.calls()[-1], ["issue", "edit", "42", "--body-file", str(self.body)])
+        self.assertEqual(len(self.calls()), 6)
 
 
 if __name__ == "__main__":

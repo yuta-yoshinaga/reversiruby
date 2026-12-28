@@ -46,6 +46,43 @@ class SharedPageTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "public/ matches reversigo v1.2.3")
         self.assertEqual((self.root / "public" / "index.html").read_bytes(), EXPECTED_START)
 
+    def test_manifest_is_optional_copy_and_checked(self):
+        manifest = self.source / "public" / "manifest.json"
+        manifest.write_text('{"name":"source"}\n')
+        self.sync()
+        local = self.root / "public" / "manifest.json"
+        self.assertEqual(local.read_text(), '{"name":"source"}\n')
+        self.assertEqual(self.invoke("check").returncode, 0)
+        local.write_text('{"name":"changed"}\n')
+        self.assert_drift("manifest.json")
+        local.unlink()
+        self.assert_drift("manifest.json")
+        local.write_text("extra\n")
+        manifest.unlink()
+        self.assert_drift("manifest.json")
+        self.sync()
+        self.assertFalse(local.exists())
+
+    def test_manifest_directory_is_rejected_without_changes(self):
+        self.sync()
+        manifest = self.source / "public" / "manifest.json"
+        manifest.mkdir()
+        before = (self.root / "public" / "index.html").read_bytes()
+        result = self.invoke("sync", "v2.0.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("manifest.json", result.stderr)
+        self.assertEqual((self.root / "public" / "index.html").read_bytes(), before)
+
+    def test_local_manifest_directory_is_rejected_without_changes(self):
+        self.sync()
+        manifest = self.root / "public" / "manifest.json"
+        manifest.mkdir()
+        before = (self.root / "public/index.html").read_bytes()
+        result = self.invoke("sync", "v2.0.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("manifest.json", result.stderr)
+        self.assertEqual((self.root / "public/index.html").read_bytes(), before)
+
     def assert_drift(self, *expected):
         result = self.invoke("check")
         self.assertEqual(result.returncode, 1, result.stderr)
