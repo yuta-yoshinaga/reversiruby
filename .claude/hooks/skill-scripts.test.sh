@@ -23,12 +23,13 @@ if [[ "$1 $2" == 'pr view' ]]; then
  if [[ -n $expr ]]; then printf '%s\n' "$json" | jq -r "$expr"; else printf '%s\n' "$json"; fi
 elif [[ "$1 $2" == 'pr checks' ]]; then
  case ${GH_MODE:-green} in
- pending) echo '[{"bucket":"pending","name":"wait"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"}]' ;;
- failing) echo '[{"bucket":"fail","name":"bad"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"}]' ;;
- cancel) echo '[{"bucket":"cancel","name":"stopped"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"}]' ;;
- missing) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Deploy Image"}]' ;;
- deploy_missing) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"}]' ;;
- *) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+ pending) echo '[{"bucket":"pending","name":"wait"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+ failing) echo '[{"bucket":"fail","name":"bad"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+ cancel) echo '[{"bucket":"cancel","name":"stopped"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+ missing) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+ deploy_missing) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Shared Page"}]' ;;
+ shared_page_missing) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+ *) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Rails Checks"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
  esac
 elif [[ "$1" == api ]]; then json='[{"path":"src/a.rb","line":17,"user":{"login":"reviewer"},"body":"note"}]'; expr=; while (($#)); do if [[ $1 == --jq ]]; then expr=$2; shift 2; else shift; fi; done; printf '%s\n' "$json" | jq -r "$expr"; fi
 GH
@@ -42,6 +43,8 @@ check 'merge gate required check missing or pending blocks' 1 env GH_MODE=missin
 grep -Fq 'Rails Checks' "$TMP/out" && { echo 'ok - missing required name shown'; PASS=$((PASS+1)); } || { echo 'FAIL - missing required name not shown'; FAIL=$((FAIL+1)); }
 check 'merge gate missing Deploy Image blocks' 1 env GH_MODE=deploy_missing GH_SHA=abc123 bash "$merge" 12 abc123
 grep -Fq 'Deploy Image' "$TMP/out" && { echo 'ok - missing Deploy Image shown'; PASS=$((PASS+1)); } || { echo 'FAIL - missing Deploy Image not shown'; FAIL=$((FAIL+1)); }
+check 'merge gate missing Shared Page blocks' 1 env GH_MODE=shared_page_missing GH_SHA=abc123 bash "$merge" 12 abc123
+grep -Fq 'Shared Page' "$TMP/out" && { echo 'ok - missing Shared Page shown'; PASS=$((PASS+1)); } || { echo 'FAIL - missing Shared Page not shown'; FAIL=$((FAIL+1)); }
 check 'merge gate head mismatch blocks' 1 env GH_MODE=green GH_SHA=other bash "$merge" 12 abc123
 check 'merge gate gh failure blocks' 1 env GH_MODE=ghfail bash "$merge" 12 abc123
 printf 'OLD\r\nKEEP\r\n' > "$TMP/crlf.rb"
