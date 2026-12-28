@@ -12,7 +12,7 @@ case "$tool" in
   Write) text=$(printf '%s' "$payload" | jq -r '.tool_input.content // ""' 2>/dev/null) || { echo '{}'; exit 0; } ;;
   *) echo '{}'; exit 0 ;;
 esac
-reason=$(printf '%s' "$text" | python3 -c 'import re,sys
+reason=$(printf '%s' "$text" | python3 -I -c 'import re,sys
 lines=[s for s in sys.stdin.read().splitlines() if not re.match(r"^\s*#",s)]
 assignments={}
 for line_no,line in enumerate(lines):

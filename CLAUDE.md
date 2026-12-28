@@ -19,7 +19,7 @@ scripts/test.sh [test/models/Reversi_test.rb]
 scripts/lint.sh
 scripts/coverage.sh
 scripts/scripts-test.sh
-scripts/hooks-test.sh   # after editing .claude/
+scripts/hooks-test.sh   # after editing .claude/ or .agents/
 scripts/smoke.sh        # start a real server and check that a game can be saved
 scripts/smoke-image.sh <image>  # check a deploy image using its default command
 scripts/check.sh        # run all checks except shared-page.sh, which needs the network
