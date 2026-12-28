@@ -2,7 +2,7 @@
 set -uo pipefail
 payload=$(cat)
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
-python3 -B - "$cmd" "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/shell_segments.py" <<'PY'
+python3 -I -B - "$cmd" "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/shell_segments.py" <<'PY'
 import importlib.util, json, os, sys
 source, parser_path = sys.argv[1:]
 reason = 'Blocked: bulk git add can include unrelated files or generated artifacts. Add specific paths instead.'
