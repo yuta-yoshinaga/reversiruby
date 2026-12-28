@@ -48,7 +48,7 @@ CPU play uses `rand`. Make deterministic tests by arranging the board directly w
 
 ## File care
 
-The page (`public/index.html` and `public/js`, `css`, `images`, `fonts`) is a copy from [reversigo](https://github.com/yuta-yoshinaga/reversigo). Fix the page there, not here. `scripts/shared-page.version` names the release. To move to another release, run `scripts/shared-page.sh sync <tag>`; it replaces those files and sets the start line of `index.html`. The CI job Shared Page fails when the copy differs. The page speaks the older form of the contract through `dialect: 'legacy'`; keep `features: []`, because this server does not know the newer commands.
+The page (`public/index.html`, `public/manifest.json`, and `public/js`, `css`, `images`, `fonts`) is a copy from [reversigo](https://github.com/yuta-yoshinaga/reversigo). Fix the page there, not here. `scripts/shared-page.version` names the release. To move to another release, run `scripts/shared-page.sh sync <tag>`; it replaces those files and sets the start line of `index.html`. The CI job Shared Page fails when the copy differs. The page speaks the older form of the contract through `dialect: 'legacy'`; keep `features: []`, because this server does not know the newer commands.
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
@@ -56,7 +56,7 @@ Render production (`reversiruby`) and development (`reversiruby-dev`) use the ro
 
 ## Updates
 
-Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image patch, and GitHub Actions updates. Dependabot opens only security fixes, which is a repository setting. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. None of them merges changes. No pull request check runs `release-tag.yml`, so review its action updates by hand. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
+Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image patch, and GitHub Actions updates. Dependabot opens only security fixes, which is a repository setting. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. Shared Page Update checks the latest reversigo release weekly and opens a pull request; if an update stops, it opens an issue. Closing a pull request skips that release, and the workflow never merges it. None of them merges changes. No pull request check runs `release-tag.yml`, so review its action updates by hand. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
 
 ## Git workflow
 
