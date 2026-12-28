@@ -36,6 +36,8 @@ var REVERSI_MARKUP = `
                             <label class="btn btn-info btn-sm">
                                 <input type="radio" name="mType" autocomplete="off" value="1">普通</label>
                             <label class="btn btn-info btn-sm">
+                                <input type="radio" name="mType" autocomplete="off" value="3">やや強い</label>
+                            <label class="btn btn-info btn-sm">
                                 <input type="radio" name="mType" autocomplete="off" value="2">強い</label>
                         </div>
                         <hr>
