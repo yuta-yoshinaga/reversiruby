@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
+  "extends": ["config:recommended", "docker:pinDigests", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
   "baseBranchPatterns": ["develop"],
   "timezone": "Asia/Tokyo",
   "schedule": ["* 0-8 * * 1"],
@@ -10,9 +10,14 @@
   "packageRules": [
     {
       "description": "Small updates arrive as one PR",
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
       "groupName": "non-major updates",
       "groupSlug": "non-major"
+    },
+    {
+      "description": "Pinning only fixes what a build already uses, so it does not have to wait",
+      "matchUpdateTypes": ["pinDigest"],
+      "minimumReleaseAge": null
     },
     {
       "description": "Offer Ruby and Rails patches even when a newer series exists",

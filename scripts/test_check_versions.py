@@ -101,6 +101,21 @@ class CheckVersionsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("一致しません", result.stderr)
 
+    def test_images_pinned_to_a_digest(self):
+        full, slim = "@sha256:" + "a" * 64, "@sha256:" + "b" * 64
+        dockerfile = self.root / "Dockerfile"
+        (self.root / "docker/dev/Dockerfile").write_text(f"FROM ruby:4.0.10-trixie{full}\n")
+        self.ruby.append({"cycle": "4.1", "eol": False, "latest": "4.1.1"})
+        self.save()
+        dockerfile.write_text(f"FROM ruby:4.0.10-trixie{full} AS gems\nFROM ruby:4.0.10-slim-trixie{slim}\n")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("現在の `4.0.10`", result.stdout)
+        dockerfile.write_text(f"FROM ruby:4.0.10-trixie{full} AS gems\nFROM ruby:4.0.11-slim-trixie{slim}\n")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("一致しません", result.stderr)
+
     def test_invalid_json_and_missing_current_series_fail(self):
         (self.data / "ruby.json").write_text("{")
         result = self.invoke()
