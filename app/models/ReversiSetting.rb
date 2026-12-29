@@ -1,55 +1,46 @@
-# ////////////////////////////////////////////////////////////////////////////////
-# ///	@file			ReversiSetting.rb
-# ///	@brief			アプリ設定クラス
-# ///	@author			Yuta Yoshinaga
-# ///	@date			2018.04.01
-# ///	$Version:		$
-# ///	$Revision:		$
-# ///
-# /// Copyright (c) 2018 Yuta Yoshinaga. All Rights reserved.
-# ///
-# /// - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-# ///   著作権侵害にあたりますので、これを禁止します。
-# /// - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-# ///   当社は一切その責任を負いません。
-# ///
-# ////////////////////////////////////////////////////////////////////////////////
+# ReversiSetting.rb
+# アプリ設定クラス実装ファイル
+# Author: Yuta Yoshinaga
+# Date: 2018.04.01
+#
+# Copyright (c) 2018 Yuta Yoshinaga.
+#
+# Released under the MIT License. See the LICENSE file for details.
 
 require_relative './ReversiConst.rb'
 require 'json'
 
-# ////////////////////////////////////////////////////////////////////////////////
-# ///	@class		ReversiSetting
-# ///	@brief		アプリ設定クラス
-# ///
-# ////////////////////////////////////////////////////////////////////////////////
+# アプリ設定クラス
 class ReversiSetting
-	attr_accessor :mMode														# //!< 現在のモード
-	attr_accessor :mType														# //!< 現在のタイプ
-	attr_accessor :mPlayer														# //!< プレイヤーの色
-	attr_accessor :mAssist														# //!< アシスト
-	attr_accessor :mGameSpd														# //!< ゲームスピード
-	attr_accessor :mEndAnim														# //!< ゲーム終了アニメーション
-	attr_accessor :mMasuCntMenu													# //!< マスの数
-	attr_accessor :mMasuCnt														# //!< マスの数
-	attr_accessor :mPlayCpuInterVal												# //!< CPU対戦時のインターバル(msec)
-	attr_accessor :mPlayDrawInterVal											# //!< 描画のインターバル(msec)
-	attr_accessor :mEndDrawInterVal												# //!< 終了アニメーション描画のインターバル(msec)
-	attr_accessor :mEndInterVal													# //!< 終了アニメーションのインターバル(msec)
-	attr_accessor :mPlayerColor1												# //!< プレイヤー1の色
-	attr_accessor :mPlayerColor2												# //!< プレイヤー2の色
-	attr_accessor :mBackGroundColor												# //!< 背景の色
-	attr_accessor :mBorderColor													# //!< 枠線の色
+	attr_accessor :mMode														# 現在のモード
+	attr_accessor :mType														# 現在のタイプ
+	attr_accessor :mPlayer														# プレイヤーの色
+	attr_accessor :mAssist														# アシスト
+	attr_accessor :mGameSpd														# ゲームスピード
+	attr_accessor :mEndAnim														# ゲーム終了アニメーション
+	attr_accessor :mMasuCntMenu													# マスの数
+	attr_accessor :mMasuCnt														# マスの数
+	attr_accessor :mPlayCpuInterVal												# CPU対戦時のインターバル(msec)
+	attr_accessor :mPlayDrawInterVal											# 描画のインターバル(msec)
+	attr_accessor :mEndDrawInterVal												# 終了アニメーション描画のインターバル(msec)
+	attr_accessor :mEndInterVal													# 終了アニメーションのインターバル(msec)
+	attr_accessor :mPlayerColor1												# プレイヤー1の色
+	attr_accessor :mPlayerColor2												# プレイヤー2の色
+	attr_accessor :mBackGroundColor												# 背景の色
+	attr_accessor :mBorderColor													# 枠線の色
 
 	# A value that the game does not support, or text that is not a setting.
 	class InvalidSetting < StandardError; end
 
+	# The values that the game supports.
 	ALLOWED = {
 		"mMode" => 0..1, "mType" => 0..3, "mPlayer" => 1..2, "mAssist" => 0..1, "mGameSpd" => 0..2, "mEndAnim" => 0..1,
 		"mMasuCnt" => 6..20, "mMasuCntMenu" => 0..20,
 		"mPlayCpuInterVal" => 0..10000, "mPlayDrawInterVal" => 0..10000, "mEndDrawInterVal" => 0..10000, "mEndInterVal" => 0..10000
 	}.freeze
+	# The settings that hold a color.
 	COLORS = ["mPlayerColor1", "mPlayerColor2", "mBackGroundColor", "mBorderColor"].freeze
+	# The longest text for a color, in bytes.
 	COLOR_BYTES = 64
 
 	# Reads the settings that the page sends. A missing field keeps its default.
@@ -78,27 +69,15 @@ class ReversiSetting
 		setting
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			コンストラクタ
-	# ///	@fn				initialize
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# コンストラクタ
+	# @return [void]
 	def initialize
 		@reversiConst = ReversiConst.new()
 		self.reset()
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リセット
-	# ///	@fn				reset
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リセット
+	# @return [void]
 	def reset
 		@mMode = @reversiConst.DEF_MODE_ONE										# // 現在のモード
 		@mType = @reversiConst.DEF_TYPE_HARD									# // 現在のタイプ

@@ -1,11 +1,15 @@
 require 'json'
 
+# Answers the page. It is also the delegate of ReversiPlay, and collects the calls that the page has to make.
 class FrontControllerController < ApplicationController
 	protect_from_forgery :except => [:post]
 
+	# The commands that can start a game.
 	STARTS = ["setSetting", "resume"].freeze
+	# The commands that need the game of the browser.
 	NEEDS_GAME = ["reset", "redraw", "reversiPlay", "undo"].freeze
 
+	# Runs the command in func on the game in the cookie, and returns the callbacks as JSON.
 	def post
 		func = params[:func]
 		if !(STARTS + NEEDS_GAME).include?(func) then
@@ -49,16 +53,11 @@ class FrontControllerController < ApplicationController
 		render :json => { :auth => "[SUCCESS]", :callbacks => @callbacks }
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			メッセージダイアログ
-	# ///	@fn				ViewMsgDlg(title , msg)
-	# ///	@param[in]		title	タイトル
-	# ///	@param[in]		msg		メッセージ
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# メッセージダイアログ
+	#
+	# @param title タイトル
+	# @param msg メッセージ
+	# @return [void]
 	def ViewMsgDlg(title , msg)
 		#Rails.logger.debug "ViewMsgDlg title = " + title.to_s + " msg = " + msg.to_s
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "ViewMsgDlg"
@@ -67,19 +66,14 @@ class FrontControllerController < ApplicationController
 		@callbacksIdx += 1
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			1マス描画
-	# ///	@fn				DrawSingle(y, x, sts, bk, text)
-	# ///	@param[in]		y		Y座標
-	# ///	@param[in]		x		X座標
-	# ///	@param[in]		sts		ステータス
-	# ///	@param[in]		bk		背景
-	# ///	@param[in]		text	テキスト
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 1マス描画
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @param sts ステータス
+	# @param bk 背景
+	# @param text テキスト
+	# @return [void]
 	def DrawSingle(y, x, sts, bk, text)
 		#Rails.logger.debug "DrawSingle y = " + y.to_s + " x = " + x.to_s + " sts = " + sts.to_s + " bk = " + bk.to_s + " text = " + text.to_s
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "DrawSingle"
@@ -91,15 +85,10 @@ class FrontControllerController < ApplicationController
 		@callbacksIdx += 1
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			現在の色メッセージ
-	# ///	@fn				CurColMsg(text)
-	# ///	@param[in]		text	テキスト
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 現在の色メッセージ
+	#
+	# @param text テキスト
+	# @return [void]
 	def CurColMsg(text)
 		#Rails.logger.debug "CurColMsg text = " + text.to_s
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "CurColMsg"
@@ -107,15 +96,10 @@ class FrontControllerController < ApplicationController
 		@callbacksIdx += 1
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			現在のステータスメッセージ
-	# ///	@fn				CurStsMsg(text)
-	# ///	@param[in]		text	テキスト
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 現在のステータスメッセージ
+	#
+	# @param text テキスト
+	# @return [void]
 	def CurStsMsg(text)
 		#Rails.logger.debug "CurStsMsg text = " + text.to_s
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "CurStsMsg"
@@ -123,15 +107,10 @@ class FrontControllerController < ApplicationController
 		@callbacksIdx += 1
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			ウェイト
-	# ///	@fn				Wait(time)
-	# ///	@param[in]		time	ウェイト時間(msec)
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# ウェイト
+	#
+	# @param time ウェイト時間(msec)
+	# @return [void]
 	def Wait(time)
 		#Rails.logger.debug "Wait time = " + time.to_s
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "Wait"
@@ -147,6 +126,7 @@ class FrontControllerController < ApplicationController
 		@callbacksIdx += 1
 	end
 
+	# The moves so far, and a text that is empty when nothing can be taken back.
 	def Moves(text, canUndo)
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "Moves"
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = text
@@ -165,6 +145,7 @@ class FrontControllerController < ApplicationController
 
 	private
 
+	# Answers with an error status and no callbacks.
 	def refuse(status)
 		render :json => { :auth => "", :callbacks => {} }, :status => status
 	end

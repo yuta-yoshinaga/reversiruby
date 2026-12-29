@@ -4,14 +4,17 @@
 # that the CPU plays alike on every machine. In production the speed depends on
 # YJIT, which Rails turns on there.
 class ReversiSearch
+	# How many squares the strong CPU looks at for a move.
 	BUDGET = 300_000
 	# The fairly strong CPU gets a small part that grows with the board. One budget for
 	# all boards would make it weak on a large board and nearly perfect on a small one.
 	FAIR_BUDGET_PER_SQUARE = 100
 
+	# More than every value of a board.
 	INFINITY = 1 << 30
 	# A stone more at the end of the game outweighs every estimate.
 	STONE_VALUE = 100_000
+	# The value of a move more to choose from.
 	MOBILITY_VALUE = 6
 	# The value of the squares beside a corner once the corner is taken.
 	SAFE_VALUE = 8
@@ -22,6 +25,7 @@ class ReversiSearch
 		(fair ? [BUDGET, FAIR_BUDGET_PER_SQUARE * size * size].min : BUDGET) >> turn
 	end
 
+	# Prepares a search on the board that stops when the budget is used up.
 	def initialize(board, budget)
 		@board = board
 		@stones = board.stones
@@ -112,6 +116,7 @@ class ReversiSearch
 		lead(color) * STONE_VALUE
 	end
 
+	# Counts the squares of one look at the board, and notes when the budget is used up.
 	def spend
 		@budget -= @count
 		@exhausted = true if @budget < 0
