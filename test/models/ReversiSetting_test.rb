@@ -71,4 +71,13 @@ class ReversiSettingTest < ActiveSupport::TestCase
     assert res
   end
 
+
+  test 'from_json keeps defaults, reads numbers in strings and ignores unknown names' do
+    default = ReversiSetting.new
+    names = ReversiSetting::ALLOWED.keys + ReversiSetting::COLORS
+    empty = ReversiSetting.from_json('{}')
+    names.each { |name| assert_equal default.public_send(name), empty.public_send(name), name }
+    setting = ReversiSetting.from_json('{"mMasuCnt":"10","mPlayer":2,"mPlayerColor1":"#112233","mTheme":"x"}')
+    assert_equal [10, 2, '#112233'], [setting.mMasuCnt, setting.mPlayer, setting.mPlayerColor1]
+  end
 end

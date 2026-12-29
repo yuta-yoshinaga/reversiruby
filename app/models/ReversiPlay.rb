@@ -36,6 +36,7 @@ class ReversiPlay
 	attr_accessor :mGameEndSts								# //!< ゲーム終了ステータス
 	attr_accessor :mPlayLock								# //!< プレイロック
 	attr_accessor :mDelegate								# //!< デリゲート
+	attr_accessor :mUndone									# //!< 待った使用済み
 
 	# ////////////////////////////////////////////////////////////////////////////////
 	# ///	@brief			コンストラクタ
@@ -62,6 +63,7 @@ class ReversiPlay
 		@mGameEndSts	= 0
 		@mPlayLock		= 0
 		@mDelegate		= nil
+		@mUndone		= 0
 	end
 
 	# ////////////////////////////////////////////////////////////////////////////////
@@ -94,6 +96,7 @@ class ReversiPlay
 					self.execMessage(@reversiConst.LC_MSG_ERASE_INFO_ALL, nil)
 				end
 				self.sendDrawMsg(y, x)														# // 描画
+				self.sendLastMove()
 				self.drawUpdate(@reversiConst.DEF_ASSIST_OFF)								# // その他コマ描画
 				if (@mReversi.getGameEndSts() == 0) then
 					if (tmpCol == @reversiConst.REVERSI_STS_BLACK) then
@@ -163,6 +166,7 @@ class ReversiPlay
 		else
 			@mPlayLock = 0
 		end
+		self.sendMoves()
 	end
 
 	# ////////////////////////////////////////////////////////////////////////////////
@@ -212,37 +216,7 @@ class ReversiPlay
 			waitTime = self.gameEndAnimExec()					# // 終了アニメ実行
 			@mPlayLock = 1
 			self.WaitLocal(waitTime)
-			# // *** ゲーム終了メッセージ *** //
-			blk = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_BLACK)
-			whi = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_WHITE)
-			tmpMsg1 = "プレイヤー1 = " + blk.to_s + " プレイヤー2 = " + whi.to_s
-			if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then
-				if (whi == blk) then
-					tmpMsg2 = "引き分けです。"
-				elsif (whi < blk) then
-					if (@mCurColor == @reversiConst.REVERSI_STS_BLACK) then
-						tmpMsg2 = "あなたの勝ちです。"
-					else
-						tmpMsg2 = "あなたの負けです。"
-					end
-				else
-					if (@mCurColor == @reversiConst.REVERSI_STS_WHITE) then
-						tmpMsg2 = "あなたの勝ちです。"
-					else
-						tmpMsg2 = "あなたの負けです。"
-					end
-				end
-			else
-				if (whi == blk) then
-					tmpMsg2 = "引き分けです。"
-				elsif (whi < blk) then
-					tmpMsg2 = "プレイヤー1の勝ちです。"
-				else
-					tmpMsg2 = "プレイヤー2の勝ちです。"
-				end
-			end
-			msgStr = tmpMsg1 + tmpMsg2
-			self.ViewMsgDlgLocal("ゲーム終了", msgStr)
+			self.sendResult()
 			if (@mSetting.mEndAnim == @reversiConst.DEF_END_ANIM_ON) then
 				# // *** メッセージ送信 *** //
 				self.execMessage(@reversiConst.LC_MSG_CUR_COL, nil)
@@ -528,6 +502,7 @@ class ReversiPlay
 							@mReversi.AnalysisReversi(@mPassEnaB, @mPassEnaW)
 						end
 						self.sendDrawMsg(setY, setX)								# // 描画
+						self.sendLastMove()
 						update = 1
 					end
 				end
@@ -596,24 +571,138 @@ class ReversiPlay
 			# // *** メッセージ送信 *** //
 			self.execMessage(@reversiConst.LC_MSG_ERASE_INFO_ALL, nil)
 		end
+		self.sendLastMove()
 		# // *** メッセージ送信 *** //
 		self.execMessage(@reversiConst.LC_MSG_CUR_COL, nil)
 		# // *** メッセージ送信 *** //
 		self.execMessage(@reversiConst.LC_MSG_CUR_STS, nil)
+		self.sendMoves()
 	end
 
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リセット処理
-	# ///	@fn				reset()
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
-	def reset()
+	# Whether the game is unfinished and is played with these settings.
+	def canContinue?(setting)
+		@mGameEndSts == 0 &&
+			[:mMode, :mType, :mPlayer, :mAssist, :mGameSpd, :mEndAnim, :mMasuCnt].all? { |name| @mSetting.public_send(name) == setting.public_send(name) }
+	end
+
+	# Draws the whole board, and the result of an ended game, without changing the game.
+	def redraw()
+		if (@mGameEndSts == 0) then
+			self.drawUpdateForcibly(@mSetting.mAssist)
+		else
+			self.drawUpdateForcibly(@reversiConst.DEF_ASSIST_OFF)
+			self.sendResult()
+		end
+	end
+
+	# Sends the square of the last move. The end animation sorts the stones, so then there is none.
+	def sendLastMove()
+		y = -1
+		x = -1
+		sorted = (@mGameEndSts != 0 && @mSetting.mEndAnim == @reversiConst.DEF_END_ANIM_ON)
+		count = @mReversi.getHistoryCnt()
+		if (count > 0 && !sorted) then
+			point = @mReversi.getHistory(count - 1).point
+			y = point.y
+			x = point.x
+		end
+		@mDelegate.LastMove(y, x) if @mDelegate != nil
+	end
+
+	# The moves so far as [color, y, x].
+	def moves()
+		Array.new(@mReversi.getHistoryCnt()) do |i|
+			history = @mReversi.getHistory(i)
+			[history.color, history.point.y, history.point.x]
+		end
+	end
+
+	# How many moves are left after an undo, or nil when there is nothing to take back.
+	# Against the CPU, its answers go together with the player's move.
+	def movesToKeep()
+		return nil if @mGameEndSts != 0
+		moves.rindex { |color, _, _| @mSetting.mMode == @reversiConst.DEF_MODE_TWO || color == @mCurColor }
+	end
+
+	# Sends the moves, such as "1e3 2f3" for black to e3 and white to f3. The page takes every
+	# text for a yes, even "0", so there is none when nothing can be taken back.
+	def sendMoves()
+		return if @mDelegate == nil
+		text = moves.map { |color, y, x| "#{color}#{(97 + x).chr}#{y + 1}" }.join(" ")
+		@mDelegate.Moves(text, movesToKeep ? "1" : nil)
+	end
+
+	# Takes back the last move, or against the CPU the player's last move and the answers to it.
+	def undo()
+		keep = movesToKeep
+		if (keep) then
+			self.restore(moves.first(keep).map { |_, y, x| [y, x] })
+			@mUndone = 1
+		end
+		self.redraw()
+	end
+
+	# Sets up the game after these moves, given as [y, x], with the current setting.
+	# It returns false when they cannot happen in a game.
+	def restore(squares)
+		board, played, color = ReversiBoard.replay(@mSetting.mMasuCnt, squares)
+		return false if board == nil
+		ended = !board.can_move?(color)
+		if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then
+			return false if !ended && color != @mSetting.mPlayer							# // CPUの番では保存しない
+			color = @mSetting.mPlayer
+		end
 		@mPassEnaB = 0
 		@mPassEnaW = 0
+		self.applyGameSpd()
+		@mReversi.setMasuCnt(@mSetting.mMasuCnt)
+		@mReversi.reset()
+		@mReversi.restore(board.rows, played)
+		@mCurColor = color
+		@mPlayLock = 0
+		@mGameEndSts = 0
+		if (ended) then
+			delegate = @mDelegate
+			@mDelegate = nil
+			self.reversiPlayEnd()
+			@mDelegate = delegate
+		end
+		true
+	end
+
+	# Sends the message about the end of the game.
+	def sendResult()
+		blk = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_BLACK)
+		whi = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_WHITE)
+		winner = (whi < blk) ? @reversiConst.REVERSI_STS_BLACK : @reversiConst.REVERSI_STS_WHITE
+		if (whi == blk) then
+			winner = @reversiConst.REVERSI_STS_NONE
+			text = "引き分けです。"
+		elsif (@mSetting.mMode != @reversiConst.DEF_MODE_ONE) then
+			text = "プレイヤー" + winner.to_s + "の勝ちです。"
+		elsif (@mCurColor == winner) then
+			text = "あなたの勝ちです。"
+		else
+			text = "あなたの負けです。"
+		end
+		# Without a player the page does not count the game.
+		player = 0
+		level = 0
+		if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then
+			if (@mUndone == 0) then
+				player = @mCurColor
+				level = @mSetting.mType
+			else
+				text += "\n待ったを使ったので、戦績には数えません。"
+			end
+		end
+		@mDelegate.GameResult(winner, player, level) if @mDelegate != nil
+		self.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk.to_s + " プレイヤー2 = " + whi.to_s + text)
+	end
+
+	# Sets the intervals that belong to the game speed.
+	def applyGameSpd()
 		if (@mSetting.mGameSpd == @reversiConst.DEF_GAME_SPD_FAST) then
 			@mSetting.mPlayDrawInterVal = @reversiConst.DEF_GAME_SPD_FAST_VAL					# // 描画のインターバル(msec)
 			@mSetting.mPlayCpuInterVal = @reversiConst.DEF_GAME_SPD_FAST_VAL2					# // CPU対戦時のインターバル(msec)
@@ -624,6 +713,21 @@ class ReversiPlay
 			@mSetting.mPlayDrawInterVal = @reversiConst.DEF_GAME_SPD_SLOW_VAL					# // 描画のインターバル(msec)
 			@mSetting.mPlayCpuInterVal = @reversiConst.DEF_GAME_SPD_SLOW_VAL2					# // CPU対戦時のインターバル(msec)
 		end
+	end
+
+	# ////////////////////////////////////////////////////////////////////////////////
+	# ///	@brief			リセット処理
+	# ///	@fn				reset()
+	# ///	@return			ありません
+	# ///	@author			Yuta Yoshinaga
+	# ///	@date			2018.04.01
+	# ///
+	# ////////////////////////////////////////////////////////////////////////////////
+	def reset()
+		@mUndone = 0
+		@mPassEnaB = 0
+		@mPassEnaW = 0
+		self.applyGameSpd()
 
 		@mCurColor = @mSetting.mPlayer
 		if (@mSetting.mMode == @reversiConst.DEF_MODE_TWO)
@@ -685,6 +789,7 @@ class ReversiPlay
 			end
 			# // *** メッセージ送信 *** //
 			self.execMessage(@reversiConst.LC_MSG_ERASE_ALL, nil)
+			self.sendLastMove()
 			# // *** マス描画 *** //
 			bCnt2 = 0
 			wCnt2 = 0

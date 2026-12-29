@@ -1,6 +1,0 @@
-# session_id is NOT NULL and unique, so an empty fixture breaks every test.
-one:
-  session_id: fixture-one
-
-two:
-  session_id: fixture-two

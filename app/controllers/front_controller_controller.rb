@@ -3,95 +3,50 @@ require 'json'
 class FrontControllerController < ApplicationController
 	protect_from_forgery :except => [:post]
 
+	STARTS = ["setSetting", "resume"].freeze
+	NEEDS_GAME = ["reset", "redraw", "reversiPlay", "undo"].freeze
+
 	def post
-=begin
-		# セッションロード
-	    if (cookies[Rails.application.config.session_options[:key]] != nil) then
-	      session_data = Session.find_by(session_id: cookies[Rails.application.config.session_options[:key]])
-	      if session_data != nil then
-	        session_data = session_data[:data]
-	        data_dec64 = Base64.decode64(session_data)
-	        puts Marshal.load(data_dec64)
-	      end
-	    end
-=end
-		# A new game here would answer for the lost one, so let the page start it with setSetting.
-		if session[:rvPlay].nil? && ["reversiPlay", "reset"].include?(params[:func]) then
-			render :json => { :auth => "", :callbacks => {} }, :status => :conflict
+		func = params[:func]
+		if !(STARTS + NEEDS_GAME).include?(func) then
+			render :json => { :callbacks => {} }
+			return
+		end
+		# A new game here would answer for the lost one, so let the page start it with its own settings.
+		rvPlay = func == "setSetting" ? nil : ReversiSave.load(cookies["reversi-game"])
+		if rvPlay.nil? && NEEDS_GAME.include?(func) then
+			refuse(:conflict)
+			return
+		end
+		begin
+			setting = ReversiSetting.from_json(params[:para]) if STARTS.include?(func)
+		rescue ReversiSetting::InvalidSetting
+			refuse(:bad_request)
 			return
 		end
 
-		rvPlay = nil
-		if session[:rvPlay] then
-			# オブジェクト生成済み
-			rvPlay_old = Marshal.load(Base64.decode64(session[:rvPlay]))
-			rvPlay = ReversiPlay.new()
-			rvPlay.mReversi = rvPlay_old.mReversi
-			rvPlay.mSetting = rvPlay_old.mSetting
-			rvPlay.mCurColor = rvPlay_old.mCurColor
-			rvPlay.mCpu = rvPlay_old.mCpu
-			rvPlay.mEdge = rvPlay_old.mEdge
-			rvPlay.mPassEnaB = rvPlay_old.mPassEnaB
-			rvPlay.mPassEnaW = rvPlay_old.mPassEnaW
-			rvPlay.mGameEndSts = rvPlay_old.mGameEndSts
-			rvPlay.mPlayLock = rvPlay_old.mPlayLock
-			# for debug
-			Rails.logger.debug "オブジェクト生成済み"
-		else
-			# 初めてのアクセス
-			rvPlay = ReversiPlay.new()
-			session[:rvPlay] = Base64.encode64( Marshal.dump(rvPlay) )
-			# for debug
-			Rails.logger.debug "初めてのアクセス"
-		end
-
-		if(rvPlay == nil) then
-			rvPlay = ReversiPlay.new()
-			session[:rvPlay] = Base64.encode64( Marshal.dump(rvPlay) )
-		end
+		start = func == "setSetting" || (func == "resume" && !rvPlay&.canContinue?(setting))
+		rvPlay = ReversiPlay.new() if start
 		rvPlay.mDelegate = self
-
-		resJson = {}
 		@callbacks = Hash.new { |h,k| h[k] = Hash.new(&h.default_proc) }
 		@callbacksIdx = 0
 
-		func = params[:func]
-		if(func == "setSetting") then
-			para = params[:para]
-			paraJson = JSON.parse(para)
-			rvPlay.mSetting.mMode = paraJson["mMode"].to_i
-			rvPlay.mSetting.mType = paraJson["mType"].to_i
-			rvPlay.mSetting.mPlayer = paraJson["mPlayer"].to_i
-			rvPlay.mSetting.mAssist = paraJson["mAssist"].to_i
-			rvPlay.mSetting.mGameSpd = paraJson["mGameSpd"].to_i
-			rvPlay.mSetting.mEndAnim = paraJson["mEndAnim"].to_i
-			rvPlay.mSetting.mMasuCntMenu = paraJson["mMasuCntMenu"].to_i
-			rvPlay.mSetting.mMasuCnt = paraJson["mMasuCnt"].to_i
-			rvPlay.mSetting.mPlayCpuInterVal = paraJson["mPlayCpuInterVal"].to_i
-			rvPlay.mSetting.mPlayDrawInterVal = paraJson["mPlayDrawInterVal"].to_i
-			rvPlay.mSetting.mEndDrawInterVal = paraJson["mEndDrawInterVal"].to_i
-			rvPlay.mSetting.mEndInterVal = paraJson["mEndInterVal"].to_i
-			rvPlay.mSetting.mPlayerColor1 = paraJson["mPlayerColor1"]
-			rvPlay.mSetting.mPlayerColor2 = paraJson["mPlayerColor2"]
-			rvPlay.mSetting.mBackGroundColor = paraJson["mBackGroundColor"]
-			rvPlay.mSetting.mBorderColor = paraJson["mBorderColor"]
+		if start then
+			rvPlay.mSetting = setting
 			rvPlay.reset()
-			resJson[:auth] = "[SUCCESS]"
-		elsif(func == "reset") then
+		elsif func == "reset" then
 			rvPlay.reset()
-			resJson[:auth] = "[SUCCESS]"
-		elsif(func == "reversiPlay") then
-			y = params[:y]
-			x = params[:x]
-			rvPlay.reversiPlay(y.to_i,x.to_i)
-			resJson[:auth] = "[SUCCESS]"
+		elsif func == "reversiPlay" then
+			rvPlay.reversiPlay(params[:y].to_i, params[:x].to_i)
+		elsif func == "undo" then
+			rvPlay.undo()
+		else
+			rvPlay.redraw()
 		end
-		resJson[:callbacks] = @callbacks
 
 		rvPlay.mDelegate = nil
-		session[:rvPlay] = Base64.encode64( Marshal.dump(rvPlay) )
-
-		render :json => resJson
+		cookies["reversi-game"] = { :value => ReversiSave.dump(rvPlay), :path => "/FrontController", :expires => 30.days, :httponly => true, :same_site => :lax, :secure => request.ssl? }
+		render :json => { :auth => "[SUCCESS]", :callbacks => @callbacks }
 	end
 
 	# ////////////////////////////////////////////////////////////////////////////////
@@ -184,4 +139,33 @@ class FrontControllerController < ApplicationController
 		@callbacksIdx += 1
 	end
 
+	# The square of the last move, or -1, -1 when there is none.
+	def LastMove(y, x)
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "LastMove"
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = y
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = x
+		@callbacksIdx += 1
+	end
+
+	def Moves(text, canUndo)
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "Moves"
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = text
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = canUndo
+		@callbacksIdx += 1
+	end
+
+	# The page counts the first result of a reply, so this has to come before the message about the end.
+	def GameResult(winner, player, level)
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "GameResult"
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = winner
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = player
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param3] = level
+		@callbacksIdx += 1
+	end
+
+	private
+
+	def refuse(status)
+		render :json => { :auth => "", :callbacks => {} }, :status => status
+	end
 end
