@@ -9,4 +9,4 @@ paths: ["**/*.rb"]
 - Keep tests deterministic. `ReversiPlay.rb` uses `rand`; arrange board states with confirmed helpers such as `setMasuStsForcibly` from `app/models/Reversi.rb`.
 - Compare expected values with `assert_equal`. Avoid `res = true; ...; assert res` tests that do not check behavior.
 - Preserve CRLF and tab indentation in `ReversiConst.rb`, `ReversiPlay.rb`, and `ReversiSetting.rb`.
-- `Marshal.load` restores session data. Never pass user input to it; changing model instance variables can break saved sessions.
+- `Marshal.load` is used only for internal deep copies in `Reversi.rb`. Never pass user input to it.

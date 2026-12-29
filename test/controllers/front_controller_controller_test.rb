@@ -43,7 +43,7 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal OPENING, board(reset)
   end
 
-  test 'moves build on the session board and stay isolated per session' do
+  test 'moves build on the cookie board and stay isolated per browser' do
     request_func('setSetting', para: setting)
     first = request_func('reversiPlay', y: 2, x: 4)
     assert_equal '[SUCCESS]', first.fetch('auth')
@@ -52,9 +52,9 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     other = open_session
     other.post '/FrontController', params: { func: 'setSetting', para: setting }
     assert_equal OPENING, board(JSON.parse(other.response.body))
-    # Legal only after the first session's move.
+    # Legal only after the first browser's move.
     other.post '/FrontController', params: { func: 'reversiPlay', y: 2, x: 5 }
-    assert_equal(['ViewMsgDlg'], callback_list(JSON.parse(other.response.body)).map { |call| call['func'] })
+    assert_equal(['ViewMsgDlg', 'Moves'], callback_list(JSON.parse(other.response.body)).map { |call| call['func'] })
 
     second = request_func('reversiPlay', y: 2, x: 5)
     assert_equal({ [2, 4] => 1, [2, 5] => 2, [3, 3] => 1, [3, 4] => 2, [4, 3] => 2, [4, 4] => 1 }, board(second))
@@ -64,14 +64,14 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     request_func('setSetting', para: setting)
     invalid = request_func('reversiPlay', y: 0, x: 0)
     assert_equal '[SUCCESS]', invalid.fetch('auth')
-    assert_equal(['ViewMsgDlg'], callback_list(invalid).map { |call| call['func'] })
+    assert_equal(['ViewMsgDlg', 'Moves'], callback_list(invalid).map { |call| call['func'] })
 
     unknown = request_func('mystery')
     assert_not unknown.key?('auth')
     assert_equal({}, unknown.fetch('callbacks'))
   end
 
-  test 'every move without a saved game is a conflict and starts no game' do
+  test 'commands without a valid game cookie are conflicts and start no game' do
     moves = (0...20).to_a.product((0...20).to_a)
     statuses = moves.map do |y, x|
       reset!
@@ -81,7 +81,8 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ 409 => 400 }, statuses.tally)
     assert_equal({ 'auth' => '', 'callbacks' => {} }, JSON.parse(response.body))
 
-    # The refused move saved no game, so the next one is refused too.
+    post '/FrontController', params: { func: 'undo' }
+    assert_response :conflict
     request_func('reversiPlay', y: 8, x: 9)
     assert_response :conflict
   end
@@ -106,7 +107,7 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     request_func('setSetting', para: setting)
     before = board(request_func('reversiPlay', y: 2, x: 4))
     bad = [nil, '', '{broken', '[]', 'null', '"x"', { a: 1 }] +
-          [{ mMasuCnt: 21 }, { mMasuCnt: 5 }, { mMasuCnt: -1 }, { mMode: 2 }, { mType: 3 }, { mPlayer: 0 }, { mPlayer: '1x' },
+          [{ mMasuCnt: 21 }, { mMasuCnt: 5 }, { mMasuCnt: -1 }, { mMode: 2 }, { mType: 4 }, { mPlayer: 0 }, { mPlayer: '1x' },
            { mGameSpd: nil }, { mEndInterVal: 10_001 }, { mPlayerColor1: 'a' * 65 }, { mBorderColor: 1 }].map(&:to_json)
     %w[setSetting resume].each do |func|
       bad.each do |para|
@@ -117,23 +118,75 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal before, board(request_func('redraw'))
   end
 
-  test 'only a started game is saved' do
-    assert_no_difference -> { Session.count } do
-      request_func('mystery')
-      request_func('reset')
-      request_func('redraw')
-      request_func('setSetting', para: '[]')
-      get '/up'
-      assert_response :success
-    end
-    assert_difference(-> { Session.count }, 1) { request_func('setSetting', para: setting) }
+  test 'only commands for a game write the plain cookie' do
+    post '/FrontController', params: { func: 'mystery' }
+    assert_nil response.headers['Set-Cookie']
+    post '/FrontController', params: { func: 'setSetting', para: '[]' }
+    assert_nil response.headers['Set-Cookie']
+    request_func('setSetting', para: setting)
+    header = response.headers.fetch('Set-Cookie')
+    assert_includes header, 'reversi-game='
+    assert_includes header, 'path=/FrontController'
+    assert_includes header, 'httponly'
+    assert_includes header, 'samesite=lax'
+    assert_not_includes header, 'secure'
+    assert_equal 1, header.scan(/(?:\A|,\s*)[A-Za-z0-9_-]+=/).length
   end
 
-  test 'starting a game removes sessions older than a day' do
-    Session.create!(session_id: 'old', updated_at: 25.hours.ago)
-    Session.create!(session_id: 'recent', updated_at: 23.hours.ago)
+  test 'a new browser can continue from only the game cookie' do
     request_func('setSetting', para: setting)
-    assert_equal [false, true], [Session.exists?(session_id: 'old'), Session.exists?(session_id: 'recent')]
+    cookie = response.headers.fetch('Set-Cookie').split(';', 2).first
+    other = open_session
+    other.host! 'www.example.com'
+    other.post '/FrontController', params: { func: 'reversiPlay', y: 2, x: 4 }, headers: { 'Cookie' => cookie }
+    assert_equal '[SUCCESS]', JSON.parse(other.response.body).fetch('auth')
+    assert_equal({ [2, 4] => 1, [3, 3] => 1, [3, 4] => 1, [4, 3] => 2, [4, 4] => 1 }, board(JSON.parse(other.response.body)))
+  end
+
+  test 'tampered game cookies conflict and resume starts a fresh game' do
+    %w[undo redraw reset reversiPlay].each do |func|
+      post '/FrontController', params: { func: func, y: 2, x: 4 }, headers: { 'Cookie' => 'reversi-game=broken' }
+      assert_response :conflict, func
+    end
+    post '/FrontController', params: { func: 'resume', para: setting }, headers: { 'Cookie' => 'reversi-game=broken' }
+    assert_response :success
+    assert_equal OPENING, board(JSON.parse(response.body))
+  end
+
+  test 'undo takes back a move and tells the page whether there is another one' do
+    moves = ->(json) { callback_list(json).select { |call| call['func'] == 'Moves' }.map { |call| call.values_at('param1', 'param2') } }
+    assert_equal [['', nil]], moves.call(request_func('setSetting', para: setting))
+    assert_equal [['1e3', '1']], moves.call(request_func('reversiPlay', y: 2, x: 4))
+    undone = request_func('undo')
+    assert_equal [['', nil]], moves.call(undone)
+    assert_equal OPENING, board(undone)
+    assert_equal OPENING, board(request_func('undo'))
+  end
+
+  test 'an ended game can be drawn again and reset' do
+    request_func('setSetting', para: setting(size: 6))
+    ended = nil
+    40.times do
+      legal = callback_list(request_func('redraw')).select { |call| call['func'] == 'DrawSingle' && call['param4'] > 0 }
+      break if legal.empty?
+      ended = request_func('reversiPlay', y: legal.first['param1'], x: legal.first['param2'])
+    end
+    result = callback_list(ended).select { |call| call['func'] == 'ViewMsgDlg' }.last
+    counted = callback_list(ended).find { |call| call['func'] == 'GameResult' }
+    assert_includes [0, 1, 2], counted['param1']
+    assert_equal [0, 0], counted.values_at('param2', 'param3')
+    assert_equal 'ゲーム終了', result['param1']
+    redrawn = request_func('redraw')
+    repeated = callback_list(redrawn).select { |call| call['func'] == 'ViewMsgDlg' }
+    assert_equal [result], repeated
+    reset = request_func('reset')
+    assert_equal 4, board(reset).size
+    assert_response :success
+  end
+
+  test 'secure game cookie follows forwarded HTTPS' do
+    post '/FrontController', params: { func: 'setSetting', para: setting }, headers: { 'X-Forwarded-Proto' => 'https' }
+    assert_includes response.headers.fetch('Set-Cookie'), '; secure'
   end
 
   test 'resume continues the game with the same settings and starts one otherwise' do

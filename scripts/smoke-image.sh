@@ -19,6 +19,12 @@ base="http://$(docker port "$id" 10000/tcp | head -n1)"
 needle=$(grep -oi 'reversi' "$root/public/index.html" | head -n1)
 smoke_checks "$base" "$jar" "$needle" "$image"
 smoke_production_errors "$base"
+# The game must continue on a new server, as after a deploy.
+docker rm -f "$id" >/dev/null
+id=$(docker run -d -p 127.0.0.1::10000 -e PORT=10000 "$image")
+base="http://$(docker port "$id" 10000/tcp | head -n1)"
+smoke_expect '[SUCCESS]' '"param1":2,"param2":5,"param3":2' -- --retry 60 --retry-delay 1 --retry-all-errors -c "$jar" -b "$jar" -d 'func=resume' --data-urlencode "para=$smoke_settings" "$base/FrontController"
+smoke_expect '[SUCCESS]' '"func":"Moves","param1":"1e3","param2":"1"' -- -c "$jar" -b "$jar" -d 'func=undo' "$base/FrontController"
 page_headers=$(curl -fsSI --max-time 10 "$base/js/func.js")
 if ! grep -Eiq '^cache-control:[[:space:]]*no-cache([[:space:]]|$)' <<< "$page_headers"; then
   echo "missing cache-control on page files" >&2

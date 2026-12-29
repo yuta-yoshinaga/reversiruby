@@ -3224,11 +3224,11 @@
       0,
       17
     ],
-    "turns": 15,
-    "black": 17,
-    "white": 19,
+    "turns": 14,
+    "black": 5,
+    "white": 31,
     "game_end": 1,
-    "callback_sha256": "c6b597f9a28e18687dd82f0580b339a87ae708520c010ae0a8557e252fc70ec8",
+    "callback_sha256": "fbe79db7327919fabb9b3c717b9f7c04dddad27aa3291d48c9873a3694674c6e",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3291,11 +3291,11 @@
       0,
       91
     ],
-    "turns": 16,
-    "black": 12,
-    "white": 24,
+    "turns": 14,
+    "black": 1,
+    "white": 35,
     "game_end": 1,
-    "callback_sha256": "43c5a84d5bf28063eafe72b43ef1de10cf1c5ef66e9810681f5e64061798a731",
+    "callback_sha256": "2d77572b148080107a56d878ceda7a33c4c411721a3c16f2d64515c21b0c0949",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3358,11 +3358,11 @@
       1,
       17
     ],
-    "turns": 15,
-    "black": 17,
-    "white": 19,
+    "turns": 14,
+    "black": 5,
+    "white": 31,
     "game_end": 1,
-    "callback_sha256": "139738b1d0ca250a005760802f1260574447e0ade1e09a4f661465d251a9c0b2",
+    "callback_sha256": "d67db11287ca22148aafb5dbceed2fda9c3b6ade844f567c35b9896b026f3ea6",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3425,11 +3425,11 @@
       1,
       91
     ],
-    "turns": 16,
-    "black": 12,
-    "white": 24,
+    "turns": 14,
+    "black": 1,
+    "white": 35,
     "game_end": 1,
-    "callback_sha256": "0e16f6a13715d52b2dfa6435a82ffb5cfcfa7613e21bb0273d5c4da86841c792",
+    "callback_sha256": "6db721a77bc1cd27c65aac23f8c1d994d473c118485bc616439356ead46a3ef9",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3492,11 +3492,11 @@
       0,
       17
     ],
-    "turns": 30,
-    "black": 24,
-    "white": 40,
+    "turns": 27,
+    "black": 3,
+    "white": 60,
     "game_end": 1,
-    "callback_sha256": "dbb4c461325a0d1b81d4b634a601db370884b28832059031f14506ac4dcfe1f1",
+    "callback_sha256": "1a2d577430dc03953753aeef19524b56bfa14d165742ed3a397b0338dbca5a3b",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3559,11 +3559,11 @@
       0,
       91
     ],
-    "turns": 30,
-    "black": 22,
-    "white": 42,
+    "turns": 28,
+    "black": 10,
+    "white": 54,
     "game_end": 1,
-    "callback_sha256": "4cb84f7386915c3a2de25c6ebfc44fe32e794f3bb046878f09f0c8d217b9af3a",
+    "callback_sha256": "3a818bc0a359ecbf369e3ce6ded3e0dce10bb81333d2c9c6b35dc32385b9830b",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3626,11 +3626,11 @@
       1,
       17
     ],
-    "turns": 30,
-    "black": 24,
-    "white": 40,
+    "turns": 27,
+    "black": 3,
+    "white": 60,
     "game_end": 1,
-    "callback_sha256": "a4af4a4736ce24cf233d72fea0ae60ebf4c8762e1f4c604762de792b7fbb23ed",
+    "callback_sha256": "6d446f3712b6698121f9662b78a8098bbfb515ea46ada46cfe28165be59eb761",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3693,11 +3693,11 @@
       1,
       91
     ],
-    "turns": 30,
-    "black": 22,
-    "white": 42,
+    "turns": 28,
+    "black": 10,
+    "white": 54,
     "game_end": 1,
-    "callback_sha256": "023bbdd7d33409ab668f5abdc1719e6ac4c9f28cff020e921cc5fc95776dc7a4",
+    "callback_sha256": "1dc41b35f6bcb819be43439627903f2f0d946a0970223fd1ef73bf21f63184e9",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3760,11 +3760,11 @@
       0,
       17
     ],
-    "turns": 48,
-    "black": 43,
-    "white": 57,
+    "turns": 44,
+    "black": 15,
+    "white": 85,
     "game_end": 1,
-    "callback_sha256": "4ca80bf8d840942d8b9d4eab65a0f8c1bc172d2feb45b5a48d3a4ced659aa134",
+    "callback_sha256": "9a9388ee4f72e33246b4a2e4d48280e82de37b109f78a887f5b904a228a8400e",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3823,15 +3823,551 @@
       0,
       2,
       2,
+      6,
+      0,
+      17
+    ],
+    "turns": 12,
+    "black": 34,
+    "white": 1,
+    "game_end": 1,
+    "callback_sha256": "94c1ad45c1a97bb0af5c3cf9c586358e2a565434e4daeee9efc5faeed9c9e23d",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      2,
+      2,
+      6,
+      0,
+      91
+    ],
+    "turns": 12,
+    "black": 36,
+    "white": 0,
+    "game_end": 1,
+    "callback_sha256": "c66ae7ff5b8c0efe1f6ae51d037f2466e9e879bdad2a10bd02c213b4e493561d",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      2,
+      2,
+      6,
+      1,
+      17
+    ],
+    "turns": 12,
+    "black": 34,
+    "white": 1,
+    "game_end": 1,
+    "callback_sha256": "543d7442d695d27d11378f54f0f12e68090e45b47a91abb2428533ac0ddad707",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      2,
+      2,
+      6,
+      1,
+      91
+    ],
+    "turns": 12,
+    "black": 36,
+    "white": 0,
+    "game_end": 1,
+    "callback_sha256": "b08a7e3a3cb3e5483b40da38243170b194ff6644e954dfeefbb47affafa68a44",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      2,
+      2,
+      8,
+      0,
+      17
+    ],
+    "turns": 28,
+    "black": 57,
+    "white": 7,
+    "game_end": 1,
+    "callback_sha256": "b3fc294909a4f8a83c809116733b7ab0fe586d9db24d49d3b6ed620508b13ef7",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      2,
+      2,
+      8,
+      0,
+      91
+    ],
+    "turns": 28,
+    "black": 57,
+    "white": 7,
+    "game_end": 1,
+    "callback_sha256": "30c4370704ad68fa3a4921c8dcc5e38231cf0d84a32454581d085a7346d4805f",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      2,
+      2,
+      8,
+      1,
+      17
+    ],
+    "turns": 28,
+    "black": 57,
+    "white": 7,
+    "game_end": 1,
+    "callback_sha256": "46cc62c767bb4242af9fd359a937d7060971282e519e9a9c879e93189611ab7d",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      2,
+      2,
+      8,
+      1,
+      91
+    ],
+    "turns": 28,
+    "black": 57,
+    "white": 7,
+    "game_end": 1,
+    "callback_sha256": "5e63aa6b5800a00e2b9d18e01efadb69b1cbf57e1dee8403ccb0bfeb59cf3b27",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
       6,
       0,
       17
     ],
     "turns": 15,
-    "black": 23,
-    "white": 13,
+    "black": 4,
+    "white": 31,
     "game_end": 1,
-    "callback_sha256": "531eaff198c67c60e74d3f88479d81e6af9cc7f38cd1b2e44bfdc338855fef33",
+    "callback_sha256": "2918b8985e863284f2ab73d5d437a0b313b1c1f34df80146ed7927b8994ebc66",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3888,17 +4424,17 @@
   {
     "scene": [
       0,
-      2,
-      2,
+      3,
+      1,
       6,
       0,
       91
     ],
-    "turns": 8,
-    "black": 23,
-    "white": 2,
+    "turns": 15,
+    "black": 2,
+    "white": 34,
     "game_end": 1,
-    "callback_sha256": "ad5fcf2a358e5be382036d38ed4b22ceac5a0181557487847cbbb2b016cdd157",
+    "callback_sha256": "e14f43bed542920bdc6190ea37db824752e614041e9d52662cede0cb70667381",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -3955,17 +4491,17 @@
   {
     "scene": [
       0,
-      2,
-      2,
+      3,
+      1,
       6,
       1,
       17
     ],
     "turns": 15,
-    "black": 23,
-    "white": 13,
+    "black": 4,
+    "white": 31,
     "game_end": 1,
-    "callback_sha256": "e1979f52275d1dae5aaaf11ca8ab5fc1b4a3dc7e248772dc595a6d40d454034a",
+    "callback_sha256": "67e572dd2c774dad03d3b856269931f6af673ff3b703d0b30ad6c16b4b6df14f",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -4022,17 +4558,821 @@
   {
     "scene": [
       0,
+      3,
+      1,
+      6,
+      1,
+      91
+    ],
+    "turns": 15,
+    "black": 2,
+    "white": 34,
+    "game_end": 1,
+    "callback_sha256": "2b631da8cf8fff673ac17b12e8ebbcb6699401c17a3461b92934a880dbb6f79e",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      8,
+      0,
+      17
+    ],
+    "turns": 30,
+    "black": 25,
+    "white": 39,
+    "game_end": 1,
+    "callback_sha256": "74f039fd127bfc819e7a8096f80b0021ecd711fde7a0b27a0e371a4a0d7198d4",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      8,
+      0,
+      91
+    ],
+    "turns": 29,
+    "black": 9,
+    "white": 55,
+    "game_end": 1,
+    "callback_sha256": "a76d495da3acf191370bd8ab75283ee846b408271ddba4c6d872ac0c0a1504aa",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      8,
+      1,
+      17
+    ],
+    "turns": 30,
+    "black": 25,
+    "white": 39,
+    "game_end": 1,
+    "callback_sha256": "6e54929893667948cb9d746e8071ad2f564095ac62f6bcb36c299137bb637af3",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      8,
+      1,
+      91
+    ],
+    "turns": 29,
+    "black": 9,
+    "white": 55,
+    "game_end": 1,
+    "callback_sha256": "2923370de845b782b0b4275284915b819574d700a939915dc93d2c0e58a7ef6b",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      10,
+      0,
+      17
+    ],
+    "turns": 47,
+    "black": 15,
+    "white": 85,
+    "game_end": 1,
+    "callback_sha256": "512e01aebcf215cfbfa7a6f19d042582c62dcf29a6a97bef2feb9db3e18dabcd",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      10,
+      0,
+      91
+    ],
+    "turns": 43,
+    "black": 10,
+    "white": 90,
+    "game_end": 1,
+    "callback_sha256": "f86fdb69da43ec1855cd532655209ddf68cb702050d0b890d0f26d10f06c78c6",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      10,
+      1,
+      17
+    ],
+    "turns": 47,
+    "black": 15,
+    "white": 85,
+    "game_end": 1,
+    "callback_sha256": "eb06be3efe87a244aa09ad1f0b056660cd445237886a99c2e22a660bce590f4c",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      1,
+      10,
+      1,
+      91
+    ],
+    "turns": 43,
+    "black": 10,
+    "white": 90,
+    "game_end": 1,
+    "callback_sha256": "a70dd118e46c9971c02c8d0d04a3886aee2a9c0f496e0cb8e9943b4172829fe9",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
       2,
+      6,
+      0,
+      17
+    ],
+    "turns": 16,
+    "black": 26,
+    "white": 10,
+    "game_end": 1,
+    "callback_sha256": "eb616b0a537e2086eb65d30d065ba5c18c10f3818c389d9dbcb4538116da95a0",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      2,
+      6,
+      0,
+      91
+    ],
+    "turns": 12,
+    "black": 33,
+    "white": 0,
+    "game_end": 1,
+    "callback_sha256": "6945bf8a615470492b42f2aa15159e847e2a8052b5fb071aa4e2a42e92b286b2",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      2,
+      6,
+      1,
+      17
+    ],
+    "turns": 16,
+    "black": 26,
+    "white": 10,
+    "game_end": 1,
+    "callback_sha256": "d61550f87eed220e0c30029bdb9782630f6a43b0a0d6b0b724903f6091e6e996",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
       2,
       6,
       1,
       91
     ],
-    "turns": 8,
-    "black": 23,
-    "white": 2,
+    "turns": 12,
+    "black": 33,
+    "white": 0,
     "game_end": 1,
-    "callback_sha256": "c4669b4b9eaf691369420064046f3c4ec1a24c7b94640949e87cd94413284643",
+    "callback_sha256": "ad0fbdd2073e96dffe3c961e378802a79473451b0c0aaff78c3c02cd43357512",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -4089,17 +5429,17 @@
   {
     "scene": [
       0,
-      2,
+      3,
       2,
       8,
       0,
       17
     ],
-    "turns": 30,
-    "black": 40,
-    "white": 24,
+    "turns": 29,
+    "black": 52,
+    "white": 12,
     "game_end": 1,
-    "callback_sha256": "3b705689a6d1109310c526ab5b66d3fd31bb6d79f786ffd9a06ebc63aa743b28",
+    "callback_sha256": "a693e0c30dd3c3d2d51f0a935d6bad7865efba73a72a78e88286731d738b78a7",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -4156,17 +5496,17 @@
   {
     "scene": [
       0,
-      2,
+      3,
       2,
       8,
       0,
       91
     ],
-    "turns": 29,
-    "black": 42,
-    "white": 22,
+    "turns": 30,
+    "black": 46,
+    "white": 18,
     "game_end": 1,
-    "callback_sha256": "4cb0c29dbdb32560b40553c9050801546a4514d020d68dc93d77f66648140fb9",
+    "callback_sha256": "884aab7a713a0bac8a0296a261d677d48ed02845a0a96143c032db6052a1d59a",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -4223,17 +5563,17 @@
   {
     "scene": [
       0,
-      2,
+      3,
       2,
       8,
       1,
       17
     ],
-    "turns": 30,
-    "black": 40,
-    "white": 24,
+    "turns": 29,
+    "black": 52,
+    "white": 12,
     "game_end": 1,
-    "callback_sha256": "9e0f8bed8a0095b5e651b4c8de40356c7c2ab6b074e73fd535e7bbb0eb3411e7",
+    "callback_sha256": "e22ed2e2b630ad8260f553df51546070a4eeaf8d7e5ae3a62ec151381b66933f",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -4290,17 +5630,285 @@
   {
     "scene": [
       0,
-      2,
+      3,
       2,
       8,
       1,
       91
     ],
-    "turns": 29,
-    "black": 42,
-    "white": 22,
+    "turns": 30,
+    "black": 46,
+    "white": 18,
     "game_end": 1,
-    "callback_sha256": "fe7de5af77cbd62450483783aa5cf21c870f7634ad14bedcc3c9ed7afca4b5f5",
+    "callback_sha256": "412f03b71c37836d0e9cf6467d43a21ce7c29e9296c5a2d0c8e25f42ce65722d",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      2,
+      10,
+      0,
+      17
+    ],
+    "turns": 47,
+    "black": 62,
+    "white": 38,
+    "game_end": 1,
+    "callback_sha256": "bd3b81d5252a8726216a2065e7ab08146847304c98bde91e3fd005e3010a09c9",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      2,
+      10,
+      0,
+      91
+    ],
+    "turns": 46,
+    "black": 86,
+    "white": 14,
+    "game_end": 1,
+    "callback_sha256": "6a41676bffff5d50ffa2782d7fc9de81d87017747f7493073ea4cc6d0d6e2950",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      2,
+      10,
+      1,
+      17
+    ],
+    "turns": 47,
+    "black": 62,
+    "white": 38,
+    "game_end": 1,
+    "callback_sha256": "fe07416e96cc4e3fe7e5c28e6fbdc3fd90d0cfe413db773329720c953e694a90",
+    "first_callbacks": [
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "func": "DrawSingle",
+        "args": [
+          0,
+          4,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "scene": [
+      0,
+      3,
+      2,
+      10,
+      1,
+      91
+    ],
+    "turns": 46,
+    "black": 86,
+    "white": 14,
+    "game_end": 1,
+    "callback_sha256": "1febd78f8c191d4eeccb36c3fe028025ef66a9d19832a49a9d0f6b0321b3d2fe",
     "first_callbacks": [
       {
         "func": "DrawSingle",

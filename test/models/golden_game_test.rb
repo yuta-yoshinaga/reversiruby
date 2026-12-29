@@ -16,15 +16,17 @@ class GoldenGameTest < ActiveSupport::TestCase
       define_method(name) { |*args| @calls << { func: name.to_s, args: args } }
     end
 
-    # The recording is older than this event.
+    # The recording is older than these events.
     def LastMove(*) = nil
+    def Moves(*) = nil
+    def GameResult(*) = nil
   end
 
   def scenarios(seed_offset = 0)
     sizes = [6, 8, 10]
     rows = []
     [0, 1].each do |mode|
-      types = mode == 0 ? [0, 1, 2] : [0]
+      types = mode == 0 ? [0, 1, 2, 3] : [0]
       players = mode == 0 ? [1, 2] : [1]
       types.each do |type|
         players.each do |player|

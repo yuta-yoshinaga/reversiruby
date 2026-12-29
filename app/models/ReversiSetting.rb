@@ -45,7 +45,7 @@ class ReversiSetting
 	class InvalidSetting < StandardError; end
 
 	ALLOWED = {
-		"mMode" => 0..1, "mType" => 0..2, "mPlayer" => 1..2, "mAssist" => 0..1, "mGameSpd" => 0..2, "mEndAnim" => 0..1,
+		"mMode" => 0..1, "mType" => 0..3, "mPlayer" => 1..2, "mAssist" => 0..1, "mGameSpd" => 0..2, "mEndAnim" => 0..1,
 		"mMasuCnt" => 6..20, "mMasuCntMenu" => 0..20,
 		"mPlayCpuInterVal" => 0..10000, "mPlayDrawInterVal" => 0..10000, "mEndDrawInterVal" => 0..10000, "mEndInterVal" => 0..10000
 	}.freeze
