@@ -54,18 +54,21 @@ The agent safety hooks listed in `.claude/hooks/shared-hooks.manifest` are copie
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
-Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. The root one installs the gems in the full image and runs the server from the slim one, without compilers and not as root; a gem that needs a system library at run time needs it there too. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
+Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. The root one installs the gems in the full image and runs the server from the slim one, without compilers and not as root; a gem that needs a system library at run time needs it there too. Both services deploy only when a pushed commit changes a file that the site uses. Their build filters list `Dockerfile`, `.dockerignore`, `Gemfile`, `Gemfile.lock`, `entrypoint.sh`, `config.ru`, `Rakefile`, `app/**`, `bin/**`, `config/**`, and `public/**`. When the image needs another file, add it on both services, or a change to it is not deployed and nothing reports it. `render services update <service ID> --confirm --build-filter-path <path> ...` replaces the list, so give all of it.
+
+After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
 
 ## Updates
 
-Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image patch, and GitHub Actions updates. Dependabot opens only security fixes, which is a repository setting. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. Shared Page Update checks the latest reversigo release weekly and opens a pull request; if an update stops, it opens an issue. Closing a pull request skips that release, and the workflow never merges it. None of them merges changes. No pull request check runs `release-tag.yml`, so review its action updates by hand. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
+Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image, and GitHub Actions updates. It pins the Ruby images to a digest, so Debian fixes under the same tag arrive as pull requests too. Dependabot opens only security fixes, which is a repository setting. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. Shared Page Update checks the latest reversigo release weekly and opens a pull request; if an update stops, it opens an issue. Closing a pull request skips that release, and the workflow never merges it. None of them merges changes. No pull request check runs `release-tag.yml`, so review its action updates by hand. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
 
 ## Git workflow
 
 - `develop` is the default branch and pull request target.
-- Merges or pushes to `develop` automatically deploy `reversiruby-dev`; pushes to `master` automatically deploy production `reversiruby`.
+- Merges or pushes to `develop` automatically deploy `reversiruby-dev`; pushes to `master` automatically deploy production `reversiruby`. Neither deploys when no file in its build filter changes.
 - Pushing to `master` creates a tag and GitHub Release through `.github/workflows/release-tag.yml`.
 - Pushes and pull request merges require the user's explicit instruction in the current session.
+- Both branches require the CI and CodeQL checks. A required check that never runs blocks every merge, so change the branch protection when a job gets another name or goes away. GitHub holds back the checks of a Shared Page Update pull request until a person approves them on its page.
 - Use Conventional Commits: `<type>[optional scope]: <description>`.
 
 ## Skill routing
