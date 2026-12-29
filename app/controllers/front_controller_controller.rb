@@ -4,7 +4,7 @@ class FrontControllerController < ApplicationController
 	protect_from_forgery :except => [:post]
 
 	STARTS = ["setSetting", "resume"].freeze
-	NEEDS_GAME = ["reset", "redraw", "reversiPlay"].freeze
+	NEEDS_GAME = ["reset", "redraw", "reversiPlay", "undo"].freeze
 
 	def post
 		func = params[:func]
@@ -13,7 +13,8 @@ class FrontControllerController < ApplicationController
 			return
 		end
 		# A new game here would answer for the lost one, so let the page start it with its own settings.
-		if session[:rvPlay].nil? && NEEDS_GAME.include?(func) then
+		rvPlay = func == "setSetting" ? nil : ReversiSave.load(cookies["reversi-game"])
+		if rvPlay.nil? && NEEDS_GAME.include?(func) then
 			refuse(:conflict)
 			return
 		end
@@ -24,7 +25,6 @@ class FrontControllerController < ApplicationController
 			return
 		end
 
-		rvPlay = session[:rvPlay] ? Marshal.load(Base64.decode64(session[:rvPlay])) : nil
 		start = func == "setSetting" || (func == "resume" && !rvPlay&.canContinue?(setting))
 		rvPlay = ReversiPlay.new() if start
 		rvPlay.mDelegate = self
@@ -32,19 +32,20 @@ class FrontControllerController < ApplicationController
 		@callbacksIdx = 0
 
 		if start then
-			Session.where(updated_at: ...1.day.ago).delete_all
 			rvPlay.mSetting = setting
 			rvPlay.reset()
 		elsif func == "reset" then
 			rvPlay.reset()
 		elsif func == "reversiPlay" then
 			rvPlay.reversiPlay(params[:y].to_i, params[:x].to_i)
+		elsif func == "undo" then
+			rvPlay.undo()
 		else
 			rvPlay.redraw()
 		end
 
 		rvPlay.mDelegate = nil
-		session[:rvPlay] = Base64.encode64( Marshal.dump(rvPlay) )
+		cookies["reversi-game"] = { :value => ReversiSave.dump(rvPlay), :path => "/FrontController", :expires => 30.days, :httponly => true, :same_site => :lax, :secure => request.ssl? }
 		render :json => { :auth => "[SUCCESS]", :callbacks => @callbacks }
 	end
 
@@ -143,6 +144,22 @@ class FrontControllerController < ApplicationController
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "LastMove"
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = y
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = x
+		@callbacksIdx += 1
+	end
+
+	def Moves(text, canUndo)
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "Moves"
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = text
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = canUndo
+		@callbacksIdx += 1
+	end
+
+	# The page counts the first result of a reply, so this has to come before the message about the end.
+	def GameResult(winner, player, level)
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "GameResult"
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = winner
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = player
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param3] = level
 		@callbacksIdx += 1
 	end
 

@@ -106,6 +106,8 @@ class ReversiPlayTest < ActiveSupport::TestCase
     end
 
     def LastMove(*) = nil
+    def Moves(*) = nil
+    def GameResult(*) = nil
 
     def ViewMsgDlg(title, _text)
       @messages << title
@@ -153,7 +155,7 @@ class ReversiPlayTest < ActiveSupport::TestCase
       @list = []
     end
 
-    [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait, :LastMove].each do |name|
+    [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait, :LastMove, :Moves, :GameResult].each do |name|
       define_method(name) { |*args| @list << [name, *args] }
     end
 
@@ -196,6 +198,108 @@ class ReversiPlayTest < ActiveSupport::TestCase
     assert_equal true, game.canContinue?(ReversiSetting.from_json('{"mBorderColor":"#123456","mMasuCntMenu":1}'))
     { mMode: 1, mType: 0, mPlayer: 2, mAssist: 0, mGameSpd: 0, mEndAnim: 0, mMasuCnt: 6 }.each do |name, value|
       assert_equal false, game.canContinue?(ReversiSetting.from_json({ name => value }.to_json)), name
+    end
+  end
+
+  def new_game(values)
+    game = ReversiPlay.new
+    { mType: 0, mMasuCnt: 6, mEndAnim: 0 }.merge(values).each { |name, value| game.mSetting.public_send("#{name}=", value) }
+    game.mDelegate = Events.new
+    game.reset
+    game
+  end
+
+  def play_legal(game)
+    point = game.mReversi.getPoint(game.mCurColor, rand(game.mReversi.getPointCnt(game.mCurColor)))
+    game.reversiPlay(point.y, point.x)
+  end
+
+  test 'undo returns to each position before a move of the player' do
+    srand(5)
+    [[1, 1, 0], [0, 1, 0], [0, 2, 1], [0, 1, 2]].each do |mode, player, type|
+      3.times do
+        game = new_game(mMode: mode, mPlayer: player, mType: type)
+        positions = []
+        loop do
+          before = [game.moves, game.mCurColor, game.mReversi.mMasuSts.flatten]
+          break if game.mReversi.getPointCnt(game.mCurColor) == 0
+          play_legal(game)
+          break if game.mGameEndSts == 1
+          positions << before
+        end
+        # The end cannot be taken back, so go on from the last position before it.
+        ended = game.moves
+        game.undo
+        assert_equal [ended, 0, 1], [game.moves, game.mUndone, game.mGameEndSts]
+        game = new_game(mMode: mode, mPlayer: player, mType: type)
+        assert_equal true, game.restore(positions.last[0].map { |_, y, x| [y, x] })
+        positions[0...-1].reverse_each do |before|
+          game.undo
+          assert_equal before, [game.moves, game.mCurColor, game.mReversi.mMasuSts.flatten]
+          assert_operator game.mReversi.getPointCnt(game.mCurColor), :>, 0
+          assert_equal 1, game.mUndone
+        end
+        # The first move of the CPU stays.
+        assert_equal [player == 2 ? 1 : 0, nil], [game.moves.size, game.mDelegate.of(:Moves).last[2]]
+        game.undo
+        assert_equal positions[0], [game.moves, game.mCurColor, game.mReversi.mMasuSts.flatten]
+        game.reset
+        assert_equal 0, game.mUndone
+      end
+    end
+  end
+
+  test 'Moves lists every move and says whether one can be taken back' do
+    game = new_game(mMode: 1, mMasuCnt: 8)
+    game.reversiPlay(2, 4)
+    game.reversiPlay(2, 5)
+    game.reversiPlay(0, 0)
+    game.undo
+    game.undo
+    sent = game.mDelegate.of(:Moves).map { |event| event.drop(1) }
+    assert_equal [['', nil], ['1e3', '1'], ['1e3 2f3', '1'], ['1e3 2f3', '1'], ['1e3', '1'], ['', nil]], sent
+  end
+
+  test 'the result names the winner, and the player and the level when it counts' do
+    outcomes = []
+    [[0, 1, 0], [0, 2, 1], [1, 1, 0]].each do |mode, player, type|
+      6.times do |seed|
+        srand(seed)
+        game = new_game(mMode: mode, mPlayer: player, mType: type, mEndAnim: seed % 2)
+        play_legal(game) until game.mGameEndSts == 1
+        black, white = game.mReversi.getBetCnt(1), game.mReversi.getBetCnt(2)
+        winner = black == white ? 0 : black > white ? 1 : 2
+        result = [:GameResult, winner, *(mode == 0 ? [player, type] : [0, 0])]
+        assert_equal [result], game.mDelegate.of(:GameResult)
+        # The page takes the first result, and makes one itself from the message.
+        names = game.mDelegate.list.map(&:first)
+        assert_equal :GameResult, names[names.rindex(:ViewMsgDlg) - 1]
+        game.redraw
+        assert_equal [result, result], game.mDelegate.of(:GameResult)
+        outcomes << winner
+      end
+    end
+    assert_equal [1, 2], outcomes.uniq.sort - [0]
+  end
+
+  test 'a draw has no winner' do
+    game = new_game(mMode: 0)
+    game.sendResult
+    assert_equal [[:GameResult, 0, 1, 0]], game.mDelegate.of(:GameResult)
+  end
+
+  test 'the result says that a game with an undo does not count' do
+    note = "\n待ったを使ったので、戦績には数えません。"
+    [[0, false, false], [0, true, true], [1, true, false]].each do |mode, undo, noted|
+      srand(3)
+      game = new_game(mMode: mode)
+      play_legal(game)
+      game.undo if undo
+      play_legal(game) until game.mGameEndSts == 1
+      message = game.mDelegate.of(:ViewMsgDlg).last
+      assert_equal ['ゲーム終了', noted], [message[1], message[2].end_with?(note)]
+      counted = game.mDelegate.of(:GameResult).map { |event| event.drop(2) }
+      assert_equal [mode == 0 && !undo ? [1, 0] : [0, 0]], counted
     end
   end
 end

@@ -1,9 +1,6 @@
 Lint/UselessAssignment:
   Exclude:
     - app/models/Reversi.rb
-Security/MarshalLoad:
-  Exclude:
-    - app/controllers/front_controller_controller.rb
 Lint/EmptyConditionalBody:
   Exclude:
     - app/models/ReversiPlay.rb

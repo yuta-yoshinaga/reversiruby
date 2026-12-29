@@ -10,7 +10,7 @@ cat >"$tmp/bin/docker" <<'DOCKER'
 set -euo pipefail
 case "$1" in
   image) exit 0 ;;
-  run) printf '%s\n' "$*" >>"$DOCKER_RUNS"; printf 'container-id\n' ;;
+  run) printf '%s\n' "$*" >>"$DOCKER_RUNS"; count=0; [[ ! -f $DOCKER_RUNS.count ]] || read -r count <"$DOCKER_RUNS.count"; count=$((count + 1)); printf '%s\n' "$count" >"$DOCKER_RUNS.count"; printf 'container-id-%s\n' "$count" ;;
   port) printf '127.0.0.1:43210\n' ;;
   logs) printf '%s\n' "$*" >>"$DOCKER_CALLS" ;;
   rm) printf '%s\n' "$*" >>"$DOCKER_CALLS" ;;
@@ -25,14 +25,6 @@ body=''
 status=''
 if [[ "$args" == *"/no-such-page"* ]]; then
   if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
-    body='Routing Error Rails.root'
-    status=500
-  else
-    body="The page you were looking for doesn't exist."
-    status=404
-  fi
-elif [[ "$args" == *"/sessions"* ]]; then
-  if [[ ${CURL_SESSIONS_STATUS:-success} == failure ]]; then
     body='Routing Error Rails.root'
     status=500
   else
@@ -60,9 +52,9 @@ elif [[ "$args" == *"/FrontController"* ]]; then
       cookie=${args#* -c }
       cookie=${cookie%% *}
       if [[ "$args" == *"x=4"* ]]; then
-        printf '%s\n' "$cookie" >>"$CURL_SESSION_STATE"
+        printf '%s\n' "$cookie" >>"$CURL_COOKIE_STATE"
         body='[SUCCESS] DrawSingle'
-      elif [[ "$args" == *"x=5"* ]] && grep -Fxq "$cookie" "$CURL_SESSION_STATE"; then
+      elif [[ "$args" == *"x=5"* ]] && grep -Fxq "$cookie" "$CURL_COOKIE_STATE"; then
         body='[SUCCESS] DrawSingle'
       else
         body='illegal move'
@@ -70,6 +62,8 @@ elif [[ "$args" == *"/FrontController"* ]]; then
     else
       body='no move'
     fi
+  elif [[ "$args" == *"func=undo"* ]]; then
+    body='[SUCCESS] {"func":"Moves","param1":"1e3","param2":"1"}'
   elif [[ "$args" == *"func=resume"* && ${CURL_RESUME:-success} == success ]]; then
     body='[SUCCESS] {"func":"DrawSingle","param1":2,"param2":5,"param3":2,"param4":0}'
   elif [[ "$args" == *"func=resume"* ]]; then
@@ -115,9 +109,9 @@ RUBY
 chmod +x "$tmp/bin/rails" "$tmp/bin/ruby"
 
 export PATH="$tmp/bin:$PATH" DOCKER_CALLS="$tmp/docker.calls" DOCKER_RUNS="$tmp/docker.runs"
-export CURL_SESSION_STATE="$tmp/curl-session"
+export CURL_COOKIE_STATE="$tmp/curl-cookie"
 export CURL_CALL_COUNT="$tmp/curl-count"
-: >"$CURL_SESSION_STATE"
+: >"$CURL_COOKIE_STATE"
 
 # Prove the image smoke check rejects detailed development error pages.
 set +e
@@ -129,15 +123,6 @@ if [[ $production_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response'
   exit 1
 fi
 CURL_PRODUCTION_ERRORS=success "$root/scripts/smoke-image.sh" deploy-test >/dev/null
-set +e
-CURL_SESSIONS_STATUS=failure "$root/scripts/smoke-image.sh" deploy-test >"$tmp/sessions-failure.out" 2>&1
-sessions_failure_status=$?
-set -e
-if [[ $sessions_failure_status -eq 0 ]] || ! grep -q 'unexpected 404 response (HTTP 500)' "$tmp/sessions-failure.out"; then
-  echo "smoke-image.sh accepted a 500 response from /sessions" >&2
-  exit 1
-fi
-
 set +e
 CURL_CACHE_HEADER=missing "$root/scripts/smoke-image.sh" deploy-test >"$tmp/cache-failure.out" 2>&1
 cache_failure_status=$?
@@ -168,7 +153,7 @@ if [[ $failure_status -eq 0 ]]; then
   echo "smoke.sh accepted a failed reversiPlay response" >&2
   exit 1
 fi
-if ! grep -q '^rm -f container-id$' "$DOCKER_CALLS"; then
+if ! grep -q '^rm -f container-id-[0-9]*$' "$DOCKER_CALLS"; then
   echo "smoke.sh did not remove its container after failure" >&2
   exit 1
 fi
@@ -200,15 +185,15 @@ if grep -q -- '-v ' "$DOCKER_RUNS" || grep -q -- ' -u ' "$DOCKER_RUNS"; then
   echo "smoke-image.sh mounted the repository or changed the container user" >&2
   exit 1
 fi
-grep -q '^rm -f container-id$' "$DOCKER_CALLS" || {
+grep -q '^rm -f container-id-[0-9]*$' "$DOCKER_CALLS" || {
   echo "smoke-image.sh did not remove its container after success" >&2
   exit 1
 }
 
 export ENTRYPOINT_CALLS="$tmp/entrypoint.calls"
 : >"$ENTRYPOINT_CALLS"
-env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
-grep -q '^rails env=production secret=generated-secret-value args=db:migrate$' "$ENTRYPOINT_CALLS" || {
+env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" rails web >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+grep -q '^rails env=production secret=generated-secret-value args=web$' "$ENTRYPOINT_CALLS" || {
   echo "entrypoint.sh did not pass a generated secret to rails" >&2
   exit 1
 }
@@ -218,8 +203,8 @@ if grep -q 'generated-secret-value' "$tmp/entrypoint.out" "$tmp/entrypoint.err";
 fi
 
 : >"$ENTRYPOINT_CALLS"
-SECRET_KEY_BASE=provided-secret RAILS_ENV=development bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
-grep -q '^rails env=development secret=provided-secret args=db:migrate$' "$ENTRYPOINT_CALLS" || {
+SECRET_KEY_BASE=provided-secret RAILS_ENV=development bash "$root/entrypoint.sh" rails web >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+grep -q '^rails env=development secret=provided-secret args=web$' "$ENTRYPOINT_CALLS" || {
   echo "entrypoint.sh did not preserve the configured secret" >&2
   exit 1
 }
@@ -230,7 +215,7 @@ fi
 
 : >"$ENTRYPOINT_CALLS"
 set +e
-RUBY_FAIL=yes env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" true >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
+RUBY_FAIL=yes env -u SECRET_KEY_BASE RAILS_ENV=production bash "$root/entrypoint.sh" rails web >"$tmp/entrypoint.out" 2>"$tmp/entrypoint.err"
 ruby_failure_status=$?
 set -e
 if [[ $ruby_failure_status -eq 0 ]] || [[ -s $ENTRYPOINT_CALLS ]]; then
@@ -247,11 +232,11 @@ if [[ $image_failure_status -eq 0 ]]; then
   echo "smoke-image.sh accepted a failed reversiPlay response" >&2
   exit 1
 fi
-grep -q '^logs container-id$' "$DOCKER_CALLS" || {
+grep -q '^logs container-id-[0-9]*$' "$DOCKER_CALLS" || {
   echo "smoke-image.sh did not print container logs after failure" >&2
   exit 1
 }
-grep -q '^rm -f container-id$' "$DOCKER_CALLS" || {
+grep -q '^rm -f container-id-[0-9]*$' "$DOCKER_CALLS" || {
   echo "smoke-image.sh did not remove its container after failure" >&2
   exit 1
 }

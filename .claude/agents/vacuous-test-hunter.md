@@ -16,7 +16,7 @@ Read the relevant test and production code before citing any example. Follow the
 ## Shapes to hunt
 
 - Assertions that do not check behavior. In `test/models/ReversiPlay_test.rb`, several tests set `res = true`, call a method, and then `assert res`; absent an exception, the assertion is guaranteed to pass. Name a method mutation that would leave it green.
-- Empty test classes. `test/controllers/front_controller_controller_test.rb` and `test/models/session_test.rb` contain only commented template tests, so they execute no assertions.
+- Empty test classes. Check whether each test file executes assertions before treating it as useful coverage.
 - Tests that trust randomized CPU play. `app/models/ReversiPlay.rb` uses `rand` in four places. CPU tests should assert valid game behavior without expecting one random hand or selected move; also check whether a weak assertion misses invalid selection behavior.
 - Nil-only getters, negative-only checks, fixtures that pre-fill the behavior under test, reproduction tests that bypass the buggy path, guards without passing controls, silently empty loops, and expected values derived with the same arithmetic as production.
 

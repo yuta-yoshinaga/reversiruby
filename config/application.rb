@@ -3,7 +3,6 @@ require_relative 'boot'
 require 'rails'
 # Active Storage, Action Mailbox and Action Text are unused and would need their own setup.
 %w[
-  active_record/railtie
   action_controller/railtie
   action_view/railtie
   rails/test_unit/railtie
@@ -17,6 +16,7 @@ module Reversiruby
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+    config.session_store :disabled
 
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration should go into files in config/initializers

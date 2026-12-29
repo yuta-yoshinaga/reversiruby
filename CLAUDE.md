@@ -2,9 +2,9 @@
 
 ## Overview
 
-ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, or `reversiPlay`. Settings that the game does not support get a 400, and a command for a game the server no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, and `LastMove` calls as callbacks.
+ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, `reversiPlay`, or `undo`. Settings that the game does not support get a 400, and a command for a game the browser no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, `LastMove`, `Moves`, and `GameResult` calls as callbacks.
 
-The controller stores `ReversiPlay` as Marshal data encoded with Base64 in the session. `activerecord-session_store` stores sessions in the `sessions` table. `Marshal.load` restores session data; never pass user input to it. Changing model instance variables can make saved sessions incompatible.
+There is no database and no session. `ReversiSave` writes the game, also a finished one, as settings and moves into the cookie `reversi-game`, and replays the moves on every request, so games survive a restart or a deploy. The cookie is not signed, because the server makes a new secret at each start: treat it as hostile input. Its first field is a format number. Changing the fields needs a new number, and code that keeps reading the one before it.
 
 ## Requirements
 
@@ -28,12 +28,10 @@ scripts/shared-page.sh check  # compare public/ with the reversigo release it ca
 scripts/run.sh          # serve at http://127.0.0.1:3000
 ```
 
-`test.sh`, `coverage.sh`, and `smoke.sh` share the test database. Do not run them at the same time.
-
 ## Architecture
 
-- `Reversi.rb` implements the board and rules.
-- `ReversiPlay.rb` manages turns and CPU play.
+- `Reversi.rb` implements the board and rules. `ReversiBoard.rb` is a small, fast version of them for replaying moves; a test compares the two.
+- `ReversiPlay.rb` manages turns, undo, and CPU play. `ReversiSave.rb` turns a game into the cookie text and back.
 - `ReversiAnz.rb`, `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold analysis, constants, history, point, and settings logic.
 - Model filenames use CamelCase. Zeitwerk loads them, so each file name must match its class name exactly.
 - The app serves its page and assets directly from `public/`; there is no asset pipeline, and Action Mailer, Active Job, and Action Cable are not loaded. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` uses development.

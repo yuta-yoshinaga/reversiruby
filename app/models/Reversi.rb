@@ -132,6 +132,20 @@ class Reversi
 		@mMasuStsOld = Marshal.load(Marshal.dump(@mMasuSts))
 	end
 
+	# Sets the stones, given as rows, and the moves [color, y, x] that led to them.
+	def restore(stones, moves)
+		stones.each_with_index { |row, y| row.each_with_index { |stone, x| @mMasuSts[y][x] = stone } }
+		moves.each_with_index do |(color, y, x), i|
+			@mMasuHist[i].color = color
+			@mMasuHist[i].point.y = y
+			@mMasuHist[i].point.x = x
+		end
+		@mMasuHistCur = moves.size
+		self.makeMasuSts(@reversiConst.REVERSI_STS_BLACK)
+		self.makeMasuSts(@reversiConst.REVERSI_STS_WHITE)
+		@mMasuStsOld = Marshal.load(Marshal.dump(@mMasuSts))
+	end
+
 	# ///////////////////////////////////////////////////////////////////////////////
 	# //	@brief			解析を行う
 	# //	@fn				AnalysisReversi(bPassEna,wPassEna)

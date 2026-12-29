@@ -3,7 +3,6 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 source "$root/scripts/lib/smoke_checks.sh"
 image=$("$root/scripts/dev.sh" --image)
-"$root/scripts/migrate.sh"
 jar=$(mktemp)
 id=
 cleanup() {
