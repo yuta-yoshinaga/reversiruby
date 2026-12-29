@@ -172,6 +172,9 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
       ended = request_func('reversiPlay', y: legal.first['param1'], x: legal.first['param2'])
     end
     result = callback_list(ended).select { |call| call['func'] == 'ViewMsgDlg' }.last
+    counted = callback_list(ended).find { |call| call['func'] == 'GameResult' }
+    assert_includes [0, 1, 2], counted['param1']
+    assert_equal [0, 0], counted.values_at('param2', 'param3')
     assert_equal 'ゲーム終了', result['param1']
     redrawn = request_func('redraw')
     repeated = callback_list(redrawn).select { |call| call['func'] == 'ViewMsgDlg' }

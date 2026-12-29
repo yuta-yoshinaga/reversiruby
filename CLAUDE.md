@@ -2,7 +2,7 @@
 
 ## Overview
 
-ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, `reversiPlay`, or `undo`. Settings that the game does not support get a 400, and a command for a game the browser no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, `LastMove`, and `Moves` calls as callbacks.
+ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, `reversiPlay`, or `undo`. Settings that the game does not support get a 400, and a command for a game the browser no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, `LastMove`, `Moves`, and `GameResult` calls as callbacks.
 
 There is no database and no session. `ReversiSave` writes the game, also a finished one, as settings and moves into the cookie `reversi-game`, and replays the moves on every request, so games survive a restart or a deploy. The cookie is not signed, because the server makes a new secret at each start: treat it as hostile input. Its first field is a format number. Changing the fields needs a new number, and code that keeps reading the one before it.
 

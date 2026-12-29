@@ -8,7 +8,7 @@ class ReversiSaveTest < ActiveSupport::TestCase
       @list = []
     end
 
-    [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait, :LastMove, :Moves].each do |name|
+    [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait, :LastMove, :Moves, :GameResult].each do |name|
       define_method(name) { |*args| @list << [name, *args] }
     end
   end

@@ -107,6 +107,7 @@ class ReversiPlayTest < ActiveSupport::TestCase
 
     def LastMove(*) = nil
     def Moves(*) = nil
+    def GameResult(*) = nil
 
     def ViewMsgDlg(title, _text)
       @messages << title
@@ -154,7 +155,7 @@ class ReversiPlayTest < ActiveSupport::TestCase
       @list = []
     end
 
-    [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait, :LastMove, :Moves].each do |name|
+    [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait, :LastMove, :Moves, :GameResult].each do |name|
       define_method(name) { |*args| @list << [name, *args] }
     end
 
@@ -259,6 +260,34 @@ class ReversiPlayTest < ActiveSupport::TestCase
     assert_equal [['', nil], ['1e3', '1'], ['1e3 2f3', '1'], ['1e3 2f3', '1'], ['1e3', '1'], ['', nil]], sent
   end
 
+  test 'the result names the winner, and the player and the level when it counts' do
+    outcomes = []
+    [[0, 1, 0], [0, 2, 1], [1, 1, 0]].each do |mode, player, type|
+      6.times do |seed|
+        srand(seed)
+        game = new_game(mMode: mode, mPlayer: player, mType: type, mEndAnim: seed % 2)
+        play_legal(game) until game.mGameEndSts == 1
+        black, white = game.mReversi.getBetCnt(1), game.mReversi.getBetCnt(2)
+        winner = black == white ? 0 : black > white ? 1 : 2
+        result = [:GameResult, winner, *(mode == 0 ? [player, type] : [0, 0])]
+        assert_equal [result], game.mDelegate.of(:GameResult)
+        # The page takes the first result, and makes one itself from the message.
+        names = game.mDelegate.list.map(&:first)
+        assert_equal :GameResult, names[names.rindex(:ViewMsgDlg) - 1]
+        game.redraw
+        assert_equal [result, result], game.mDelegate.of(:GameResult)
+        outcomes << winner
+      end
+    end
+    assert_equal [1, 2], outcomes.uniq.sort - [0]
+  end
+
+  test 'a draw has no winner' do
+    game = new_game(mMode: 0)
+    game.sendResult
+    assert_equal [[:GameResult, 0, 1, 0]], game.mDelegate.of(:GameResult)
+  end
+
   test 'the result says that a game with an undo does not count' do
     note = "\n待ったを使ったので、戦績には数えません。"
     [[0, false, false], [0, true, true], [1, true, false]].each do |mode, undo, noted|
@@ -269,6 +298,8 @@ class ReversiPlayTest < ActiveSupport::TestCase
       play_legal(game) until game.mGameEndSts == 1
       message = game.mDelegate.of(:ViewMsgDlg).last
       assert_equal ['ゲーム終了', noted], [message[1], message[2].end_with?(note)]
+      counted = game.mDelegate.of(:GameResult).map { |event| event.drop(2) }
+      assert_equal [mode == 0 && !undo ? [1, 0] : [0, 0]], counted
     end
   end
 end

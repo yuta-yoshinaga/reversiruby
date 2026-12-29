@@ -84,7 +84,7 @@ sys.exit(8)
         self.assertEqual(self.git("show", "HEAD:public/js/asset.txt").stdout, "v2 asset")
         self.assertIn(["pr", "create", "--base", "develop", "--head", "chore/shared-page", "--title", "feat: use the page of reversigo v2.0.0", "--body-file", str(self.root / "shared-page-pr.md")], self.calls())
         pr_body = (self.root / "shared-page-pr.md").read_text()
-        for detail in ("v1.0.0 → v2.0.0", "reversigo/compare/v1.0.0...v2.0.0", "`docs/page-server-contract.md`", "`features: ['resume', 'redraw', 'undo', 'Moves']`", "PC とスマホ", "`index.html` の `<head>`", "閉じると v2.0.0 は見送り"):
+        for detail in ("v1.0.0 → v2.0.0", "reversigo/compare/v1.0.0...v2.0.0", "`docs/page-server-contract.md`", "`features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult']`", "PC とスマホ", "`index.html` の `<head>`", "閉じると v2.0.0 は見送り"):
             self.assertIn(detail, pr_body)
         self.assertEqual(self.git("show", "HEAD:marker").stdout, "base")
 
@@ -154,7 +154,7 @@ sys.exit(8)
         for directory in ("js", "css", "images", "fonts"):
             (self.repo / "public" / directory).mkdir()
             (self.repo / "public" / directory / "asset.txt").write_text("v2 asset")
-        (self.repo / "public/index.html").write_text("        Reversi.start('#reversi', { storage: 'ruby', dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'Moves'] });\n")
+        (self.repo / "public/index.html").write_text("        Reversi.start('#reversi', { storage: 'ruby', dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult'] });\n")
         self.git("add", "public")
         self.git("commit", "-m", "already same")
         self.git("push", "origin", "HEAD:develop")

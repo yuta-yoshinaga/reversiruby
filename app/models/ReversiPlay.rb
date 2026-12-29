@@ -677,6 +677,7 @@ class ReversiPlay
 		whi = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_WHITE)
 		winner = (whi < blk) ? @reversiConst.REVERSI_STS_BLACK : @reversiConst.REVERSI_STS_WHITE
 		if (whi == blk) then
+			winner = @reversiConst.REVERSI_STS_NONE
 			text = "引き分けです。"
 		elsif (@mSetting.mMode != @reversiConst.DEF_MODE_ONE) then
 			text = "プレイヤー" + winner.to_s + "の勝ちです。"
@@ -685,7 +686,18 @@ class ReversiPlay
 		else
 			text = "あなたの負けです。"
 		end
-		text += "\n待ったを使ったので、戦績には数えません。" if @mSetting.mMode == @reversiConst.DEF_MODE_ONE && @mUndone == 1
+		# Without a player the page does not count the game.
+		player = 0
+		level = 0
+		if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then
+			if (@mUndone == 0) then
+				player = @mCurColor
+				level = @mSetting.mType
+			else
+				text += "\n待ったを使ったので、戦績には数えません。"
+			end
+		end
+		@mDelegate.GameResult(winner, player, level) if @mDelegate != nil
 		self.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk.to_s + " プレイヤー2 = " + whi.to_s + text)
 	end
 

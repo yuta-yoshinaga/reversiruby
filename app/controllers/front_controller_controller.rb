@@ -13,7 +13,7 @@ class FrontControllerController < ApplicationController
 			return
 		end
 		# A new game here would answer for the lost one, so let the page start it with its own settings.
-		rvPlay = ReversiSave.load(cookies["reversi-game"])
+		rvPlay = func == "setSetting" ? nil : ReversiSave.load(cookies["reversi-game"])
 		if rvPlay.nil? && NEEDS_GAME.include?(func) then
 			refuse(:conflict)
 			return
@@ -151,6 +151,15 @@ class FrontControllerController < ApplicationController
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "Moves"
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = text
 		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = canUndo
+		@callbacksIdx += 1
+	end
+
+	# The page counts the first result of a reply, so this has to come before the message about the end.
+	def GameResult(winner, player, level)
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:func] = "GameResult"
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param1] = winner
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param2] = player
+		@callbacks[:funcs][@callbacksIdx.to_s.to_sym][:param3] = level
 		@callbacksIdx += 1
 	end
 
