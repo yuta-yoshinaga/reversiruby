@@ -14,10 +14,15 @@ run() {
 echo 'commit-sanity:'
 run pass 'other command' 'git status'
 run block 'empty commit' 'git commit -m x'
+run block 'empty commit through bash -c' "bash -c 'git commit -m x'"
+run block 'empty commit through timeout' 'timeout 5 git commit -m x'
+run block 'empty commit with attached redirection' 'git commit -m x>/dev/null'
+run block 'empty commit with heredoc command substitution' $'git commit -m "$(cat <<\'M\'\nbody\nM\n)"'
 run pass 'amend with empty index' 'git commit --amend --no-edit'
 run pass 'allow empty explicitly' 'git commit --allow-empty -m x'
 printf 'valid ruby\n' > clean.rb; printf 'Heading\n=======\n' > heading.md; git add clean.rb heading.md
 run pass 'clean staged content' 'git commit -m x'
+run pass 'heredoc command substitution with staged content' $'git commit -m "$(cat <<\'M\'\nbody\nM\n)"'
 printf '<<<<<<< HEAD\nvalid\n=======\nother\n>>>>>>> branch\n' > conflict.rb; git add conflict.rb
 run block 'staged conflict markers' 'git commit -m x'
 git rm --cached -q conflict.rb clean.rb heading.md
@@ -37,6 +42,11 @@ run pass 'dry run' 'git commit --dry-run'
 run pass 'interactive' 'git commit --interactive'
 run pass 'patch mode' 'git commit -p'
 run pass 'preceding index mutation' 'git add x && git commit -m x'
+run pass 'index mutation in command substitution before commit' 'x="$(git add a)"; git commit -m x'
+run block 'index mutation after commit does not count' 'git commit -m x; git add a'
+run block 'message that mentions git add' $'git commit -m "$(cat <<\'M\'\nfix: git add bug\nM\n)"'
+run block 'message printed by echo that mentions git add' 'git commit -m "$(echo fix: git add handling)"'
+run block 'comment that mentions git add' 'git commit -m x # $(git add a)'
 
 # A foreign repository's fsmonitor must never run during pre-commit inspection.
 OTHER="$TMP/other"; mkdir -p "$OTHER"; git -C "$OTHER" init -q
@@ -52,6 +62,8 @@ run pass 'foreign cd commit is skipped without fsmonitor' "cd '$OTHER' && git co
 run pass 'foreign git-dir commit is skipped without fsmonitor' "git --git-dir='$OTHER/.git' --work-tree='$OTHER' commit -m x"
 run pass 'foreign split git-dir commit is skipped without fsmonitor' "git --git-dir '$OTHER/.git' --work-tree '$OTHER' commit -m x"
 run pass 'foreign work-tree commit is skipped without fsmonitor' "cd '$OTHER' && git --work-tree='$OTHER' commit -m x"
+run pass 'foreign git-dir after git -C . is skipped' "git -C . --git-dir='$OTHER/.git' commit -m x"
+run block 'own git-dir after a foreign git -C is checked' "git -C '$OTHER' --git-dir='$TMP/.git' --work-tree='$TMP' commit -m x"
 run pass 'foreign git-dir relative to git -C is skipped' "git -C '$OTHER' --git-dir .git --work-tree . commit -m x"
 if [ -e "$MARKER" ]; then echo '  FAIL  hook ran foreign repository fsmonitor'; fail=1; else echo '  ok    hook left foreign fsmonitor untouched'; fi
 # The control proves the marker is live.

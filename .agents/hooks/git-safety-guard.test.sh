@@ -63,16 +63,6 @@ run_case "deny" $'cd x\ngit push' "deny newline git push"
 run_case "deny" '(git push)' "deny parenthesized git push"
 run_case "deny" "bash -c 'git push'" "deny bash -c git push"
 run_case "deny" "bash -lc 'git push'" "deny bash -lc git push"
-for command in "bash -ec 'git push'" "bash -cl 'git push'" "bash -c -- 'git push'" "bash -e -o pipefail -c 'git push'" "bash --norc -c 'git push'"; do
-  run_case "deny" "$command" "deny other ways to pass a script"
-done
-run_case "allow" "bash script.sh -c 'git push'" "allow -c after a script name"
-run_case "allow" "bash -c 'git status'" "allow safe script"
-for command in 'git push>/dev/null' 'git commit>/dev/null -m x' 'git reset>out --hard' 'git restore>out README.md' 'git checkout .>out'; do
-  run_case "deny" "$command" "deny with a redirection that has no space"
-done
-run_case "allow" 'git status>out' "allow safe git with a redirection that has no space"
-run_case "allow" 'git checkout develop>out' "allow checkout with a redirection that has no space"
 run_case "deny" 'git checkout README.md' "deny checkout existing path"
 run_case "deny" 'git checkout develop README.md' "deny checkout ref and path"
 
@@ -123,6 +113,65 @@ run_case "allow" 'git checkout -b x origin/develop 2>&1' "allow checkout branch 
 run_case "allow" 'git checkout develop # switch' "allow checkout trailing comment"
 run_case "allow" 'git checkout -b x # new branch' "allow branch trailing comment"
 run_case "allow" $'cat > d.md <<\'EOF\'\ngit commit -m x\nEOF' "allow heredoc mentioning commit"
+
+# Shapes that a review of the shared lexer found.
+for command in "bash -ec 'git push'" "bash -cl 'git push'" "bash -c -- 'git push'" "bash -e -o pipefail -c 'git push'" "bash --norc -c 'git push'"; do
+  run_case "deny" "$command" "deny other ways to pass a script"
+done
+run_case "allow" "bash script.sh -c 'git push'" "allow -c after a script name"
+run_case "allow" "bash -c 'git status'" "allow safe script"
+for command in 'git push>/dev/null' 'git commit>/dev/null -m x' 'git reset>out --hard' 'git restore>out README.md' 'git checkout .>out'; do
+  run_case "deny" "$command" "deny with a redirection that has no space"
+done
+run_case "allow" 'git status>out' "allow safe git with a redirection that has no space"
+run_case "allow" 'git checkout develop>out' "allow checkout with a redirection that has no space"
+for c in 'git push>/dev/null' 'git push>log 2>&1' 'git stash>/dev/null' 'git reset>log --hard' 'git commit>/dev/null -m x' \
+  "bash -ec 'git push'" "bash -euo pipefail -c 'git push'" "sh -c 'git push'" "bash -c \"sh -c 'git push'\"" "eval 'git push'" \
+  "timeout 60 bash -c 'git push'" 'timeout -k 5 60 git push' 'command git push' 'sudo -u me git push' 'env -i git push' \
+  'out="$(git push 2>&1)"' 'echo "`git push`"' 'echo `git push`' $'(git push) # don\'t' $'echo don\'t\ngit push' \
+  $'cat <<-EOF\n\tx\n\tEOF\ngit push' 'echo x > log git; git push'; do
+  run_case "deny" "$c" "deny: $c"
+done
+for c in 'command -v git push' "echo 'see \$(git push)'" $'cat <<\\EOF > n.md\ngit commit -m x\nEOF' \
+  $'cat <<-EOF\n\tgit push\n\tEOF' 'echo hi > git push' 'bash deploy.sh git push' 'timeout 5 git status>/dev/null'; do
+  run_case "allow" "$c" "allow: $c"
+done
+
+# Shapes that a second review found.
+for c in "trap 'git push' EXIT" $'bash <<\'EOF\'\ngit push\nEOF' "echo 'git push' | sh" 'echo "<b>" & git push' '/usr/bin/git push "x' \
+  $'echo $\'\\\\\'\ngit push'; do
+  run_case "deny" "$c" "deny: $c"
+done
+for c in 'git checkout develop &>> log' 'git checkout -qb new develop' $'echo $\'\\\\\'\n# git push later\nls' "grep ';' git push"; do
+  run_case "allow" "$c" "allow: $c"
+done
+
+# Without the shared lexer, only commands that name git are refused.
+mkdir -p alone/.agents/hooks
+cp "$SCRIPT_DIR"/git-safety-guard.{sh,py} alone/.agents/hooks/
+GUARD_BEFORE=$GUARD GUARD=alone/.agents/hooks/git-safety-guard.sh
+run_case "deny" 'git push' "deny git push without the lexer"
+run_case "allow" 'ls -la' "allow other commands without the lexer"
+GUARD=$GUARD_BEFORE
+
+# A path is looked up where git runs, and a branch may share its name with a directory.
+mkdir docs other
+printf 'x\n' > docs/x
+git add docs/x
+git -c user.email=t@example.com -c user.name=test commit -qm docs
+git branch docs
+git -C other init -q
+git -C other -c user.email=t@example.com -c user.name=test commit -q --allow-empty -m init
+git -C other branch README.md
+run_case "deny" 'git -C docs checkout x' "deny checkout of a path under -C"
+run_case "deny" 'cd docs && git checkout x' "deny checkout of a path after cd"
+run_case "allow" 'git checkout docs' "allow a branch that shares its name with a directory"
+run_case "allow" 'git -C other checkout README.md' "allow a branch of another repository"
+run_case "deny" 'git -C other -C ../docs checkout x' "deny checkout of a path under two -C"
+mkdir other/area
+git -C other branch area
+run_case "allow" 'git -C other checkout area' "allow a branch of another repository that shares its name with a directory"
+run_case "deny" $'git status\ngit push "x' "deny the second git command of an unreadable text"
 
 if [ "$failures" -ne 0 ]; then
   echo "Total failures: ${failures}" >&2
