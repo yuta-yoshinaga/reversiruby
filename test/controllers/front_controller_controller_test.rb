@@ -43,7 +43,7 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal OPENING, board(reset)
   end
 
-  test 'moves build on the session board and stay isolated per session' do
+  test 'moves build on the cookie board and stay isolated per browser' do
     request_func('setSetting', para: setting)
     first = request_func('reversiPlay', y: 2, x: 4)
     assert_equal '[SUCCESS]', first.fetch('auth')
@@ -52,7 +52,7 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     other = open_session
     other.post '/FrontController', params: { func: 'setSetting', para: setting }
     assert_equal OPENING, board(JSON.parse(other.response.body))
-    # Legal only after the first session's move.
+    # Legal only after the first browser's move.
     other.post '/FrontController', params: { func: 'reversiPlay', y: 2, x: 5 }
     assert_equal(['ViewMsgDlg', 'Moves'], callback_list(JSON.parse(other.response.body)).map { |call| call['func'] })
 
@@ -130,9 +130,10 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_includes header, 'httponly'
     assert_includes header, 'samesite=lax'
     assert_not_includes header, 'secure'
+    assert_equal 1, header.scan(/(?:\A|,\s*)[A-Za-z0-9_-]+=/).length
   end
 
-  test 'a new session can continue from only the game cookie' do
+  test 'a new browser can continue from only the game cookie' do
     request_func('setSetting', para: setting)
     cookie = response.headers.fetch('Set-Cookie').split(';', 2).first
     other = open_session

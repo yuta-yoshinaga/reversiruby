@@ -652,8 +652,6 @@ class ReversiPlay
 		if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then
 			return false if !ended && color != @mSetting.mPlayer							# // CPUの番では保存しない
 			color = @mSetting.mPlayer
-		elsif (ended) then
-			color = played.last.first
 		end
 		@mPassEnaB = 0
 		@mPassEnaW = 0
@@ -661,9 +659,6 @@ class ReversiPlay
 		@mReversi.setMasuCnt(@mSetting.mMasuCnt)
 		@mReversi.reset()
 		@mReversi.restore(board.rows, played)
-		if (@mSetting.mType == @reversiConst.DEF_TYPE_HARD && !played.empty?) then
-			@mReversi.AnalysisReversi(@mPassEnaB, @mPassEnaW)
-		end
 		@mCurColor = color
 		@mPlayLock = 0
 		@mGameEndSts = 0

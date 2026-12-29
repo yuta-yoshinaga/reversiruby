@@ -27,7 +27,7 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   # config.force_ssl = true
 
-  # Keep request logs useful without logging SQL or session contents.
+  # Keep request logs useful without details.
   config.log_level = :info
 
   # Prepend all log lines with the following tags.
@@ -55,7 +55,4 @@ Rails.application.configure do
     logger.formatter = config.log_formatter
     config.logger    = ActiveSupport::TaggedLogging.new(logger)
   end
-
-  # Do not dump schema after migrations.
-  config.active_record.dump_schema_after_migration = false
 end

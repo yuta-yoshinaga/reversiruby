@@ -7,7 +7,6 @@
 module ReversiSave
 	FORMAT = "1"
 	FIELDS = ["mMode", "mType", "mPlayer", "mAssist", "mGameSpd", "mEndAnim", "mMasuCnt", "mEndDrawInterVal", "mEndInterVal"].freeze
-	MAX_BYTES = 1000
 
 	def self.dump(game)
 		settings = FIELDS.map { |name| game.mSetting.public_send(name) }
@@ -17,7 +16,7 @@ module ReversiSave
 
 	# Returns the game, or nil when the text does not hold one.
 	def self.load(text)
-		return nil unless text.is_a?(String) && text.bytesize <= MAX_BYTES && text.ascii_only?
+		return nil unless text.is_a?(String) && text.ascii_only?
 		format, *numbers, undone, moves = text.split(".", -1)
 		return nil unless format == FORMAT && numbers.size == FIELDS.size && ["0", "1"].include?(undone)
 		return nil unless numbers.all? { |number| number.match?(/\A\d{1,5}\z/) } && moves.match?(/\A([0-9a-z]{2})*\z/)

@@ -90,8 +90,8 @@ class ReversiSaveTest < ActiveSupport::TestCase
     bad += (1..9).flat_map { |i| ['21', '99999', '123456', '-1', '', 'a', '1.5'].map { |value| fields.dup.tap { |f| f[i] = value }.join('.') } }
            .reject { |text| text.match?(/\A(\d+\.){8}21\.|\A(\d+\.){9}21\./) } # a delay of 21 is fine
     bad += ['2', '-1', '', '01'].map { |value| [*fields[0, 10], value, '24'].join('.') }
-    # An occupied square, no stone turned, outside the board, upper case, the wrong turn.
-    bad += ['33', '00', '2424', '80', '08', 'zz', '2A', '2426', '25'].map { |moves| [*fields[0, 11], moves].join('.') }
+    # An occupied square, no stone turned, outside the board, upper case, a move that only the other color has.
+    bad += ['33', '00', '2424', '80', '08', 'zz', '2A', '2426', '25', '23'].map { |moves| [*fields[0, 11], moves].join('.') }
     bad.each { |text| assert_nil ReversiSave.load(text), text.inspect }
   end
 
