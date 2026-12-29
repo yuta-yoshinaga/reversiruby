@@ -1,0 +1,8 @@
+--private
+--protected
+--markup markdown
+--title "ReversiRuby API"
+--readme docs/api.md
+--output-dir _site
+--db tmp/yardoc
+app/**/*.rb

@@ -21,6 +21,7 @@ scripts/coverage.sh
 scripts/scripts-test.sh
 scripts/hooks-test.sh   # after editing .claude/ or .agents/
 scripts/shared-hooks.sh check  # compare the shared hooks with the go_trumpcards commit they came from
+scripts/api-docs.sh     # build the API docs in _site/; a missing description fails
 scripts/smoke.sh        # start a real server and check that a game can be saved
 scripts/smoke-image.sh <image>  # check a deploy image using its default command
 scripts/check.sh        # run all checks except shared-page.sh and shared-hooks.sh, which need the network
@@ -37,6 +38,10 @@ scripts/run.sh          # serve at http://127.0.0.1:3000
 - `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold constants, history, point, and settings logic.
 - Model filenames use CamelCase. Zeitwerk loads them, so each file name must match its class name exactly.
 - The app serves its page and assets directly from `public/`; there is no asset pipeline, and Action Mailer, Active Job, and Action Cable are not loaded. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` uses development.
+
+## API documentation
+
+`app/` is documented with YARD comments. `.github/workflows/api-docs.yml` builds them on every pull request to `develop`, and publishes https://yuta-yoshinaga.github.io/reversiruby/ on every push to it. A YARD warning, or a class, method, constant, or attribute without a description, also a private one, fails the build. `.yardopts` holds the options, `docs/api.md` is the first page, and `docker/dev/yard/` has the gems. Do not commit `_site/`.
 
 ## Testing and lint
 

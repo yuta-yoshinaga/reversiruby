@@ -1,57 +1,40 @@
-# ////////////////////////////////////////////////////////////////////////////////
-# ///	@file			Reversi.java
-# ///	@brief			リバーシクラス実装ファイル
-# ///	@author			Yuta Yoshinaga
-# ///	@date			2018.04.01
-# ///	$Version:		$
-# ///	$Revision:		$
-# ///
-# /// (c) 2018 Yuta Yoshinaga.
-# ///
-# /// - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-# ///   著作権侵害にあたりますので、これを禁止します。
-# /// - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-# ///   当方は一切その責任を負いません。
-# ///
-# ////////////////////////////////////////////////////////////////////////////////
+# Reversi.rb
+# リバーシクラス実装ファイル
+# Author: Yuta Yoshinaga
+# Date: 2018.04.01
+#
+# Copyright (c) 2018 Yuta Yoshinaga.
+#
+# Released under the MIT License. See the LICENSE file for details.
 
 require_relative './ReversiPoint.rb'
 require_relative './ReversiHistory.rb'
 require_relative './ReversiConst.rb'
 
-# ////////////////////////////////////////////////////////////////////////////////
-# ///	@class		Reversi
-# ///	@brief		リバーシクラス
-# ///
-# ////////////////////////////////////////////////////////////////////////////////
+# リバーシクラス
 class Reversi
-	attr_accessor :mMasuSts											# //!< マスの状態
-	attr_accessor :mMasuStsOld										# //!< 以前のマスの状態
-	attr_accessor :mMasuStsEnaB										# //!< 黒の置ける場所
-	attr_accessor :mMasuStsCntB										# //!< 黒の獲得コマ数
-	attr_accessor :mMasuPointB										# //!< 黒の置ける場所座標一覧
-	attr_accessor :mMasuPointCntB									# //!< 黒の置ける場所座標一覧数
-	attr_accessor :mMasuBetCntB										# //!< 黒コマ数
-	attr_accessor :mMasuStsEnaW										# //!< 白の置ける場所
-	attr_accessor :mMasuStsCntW										# //!< 白の獲得コマ数
-	attr_accessor :mMasuPointW										# //!< 白の置ける場所座標一覧
-	attr_accessor :mMasuPointCntW									# //!< 白の置ける場所座標一覧数
-	attr_accessor :mMasuBetCntW										# //!< 白コマ数
-	attr_accessor :mMasuCnt											# //!< 縦横マス数
-	attr_accessor :mMasuCntMax										# //!< 縦横マス最大数
-	attr_accessor :mMasuHist										# //!< 履歴
-	attr_accessor :mMasuHistCur										# //!< 履歴現在位置
+	attr_accessor :mMasuSts											# マスの状態
+	attr_accessor :mMasuStsOld										# 以前のマスの状態
+	attr_accessor :mMasuStsEnaB										# 黒の置ける場所
+	attr_accessor :mMasuStsCntB										# 黒の獲得コマ数
+	attr_accessor :mMasuPointB										# 黒の置ける場所座標一覧
+	attr_accessor :mMasuPointCntB									# 黒の置ける場所座標一覧数
+	attr_accessor :mMasuBetCntB										# 黒コマ数
+	attr_accessor :mMasuStsEnaW										# 白の置ける場所
+	attr_accessor :mMasuStsCntW										# 白の獲得コマ数
+	attr_accessor :mMasuPointW										# 白の置ける場所座標一覧
+	attr_accessor :mMasuPointCntW									# 白の置ける場所座標一覧数
+	attr_accessor :mMasuBetCntW										# 白コマ数
+	attr_accessor :mMasuCnt											# 縦横マス数
+	attr_accessor :mMasuCntMax										# 縦横マス最大数
+	attr_accessor :mMasuHist										# 履歴
+	attr_accessor :mMasuHistCur										# 履歴現在位置
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			コンストラクタ
-	# ///	@fn				initialize(masuCnt,masuMax)
-	# ///	@param[in]		masuCnt		縦横マス数
-	# ///	@param[in]		masuMax		縦横マス最大数
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# コンストラクタ
+	#
+	# @param masuCnt 縦横マス数
+	# @param masuMax 縦横マス最大数
+	# @return [void]
 	def initialize(masuCnt,masuMax)
 		@reversiConst	= ReversiConst.new()
 
@@ -84,14 +67,8 @@ class Reversi
 		self.reset()
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リセット
-	# ///	@fn				reset
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リセット
+	# @return [void]
 	def reset
 		for i in 0..(@mMasuCnt - 1) do
 			for j in 0..(@mMasuCnt - 1) do
@@ -123,7 +100,11 @@ class Reversi
 		@mMasuStsOld = Marshal.load(Marshal.dump(@mMasuSts))
 	end
 
-
+	# マスステータスを取得
+	#
+	# @param y 取得するマスのY座標
+	# @param x 取得するマスのX座標
+	# @return -1 : 失敗 それ以外 : マスステータス
 	def getMasuSts(y,x)
 		ret = -1
 		if (self.checkPara(y, 0, @mMasuCnt - 1) == 0 && self.checkPara(x, 0, @mMasuCnt - 1) == 0) then
@@ -132,16 +113,11 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			以前のマスステータスを取得
-	# ///	@fn				getMasuStsOld(y, x)
-	# ///	@param[in]		y			取得するマスのY座標
-	# ///	@param[in]		x			取得するマスのX座標
-	# ///	@return			-1 : 失敗 それ以外 : マスステータス
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 以前のマスステータスを取得
+	#
+	# @param y 取得するマスのY座標
+	# @param x 取得するマスのX座標
+	# @return -1 : 失敗 それ以外 : マスステータス
 	def getMasuStsOld(y, x)
 		ret = -1
 		if (self.checkPara(y, 0, @mMasuCnt - 1) == 0 && self.checkPara(x, 0, @mMasuCnt - 1) == 0) then
@@ -150,17 +126,12 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標に指定色を置けるかチェック
-	# ///	@fn				getMasuStsEna(color, y, x)
-	# ///	@param[in]		color		コマ色
-	# ///	@param[in]		y			マスのY座標
-	# ///	@param[in]		x			マスのX座標
-	# ///	@return			1 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標に指定色を置けるかチェック
+	#
+	# @param color コマ色
+	# @param y マスのY座標
+	# @param x マスのX座標
+	# @return 0 : 置けない 1 : 置ける 2 : 置けて、獲得コマ数が最も多い
 	def getMasuStsEna(color, y, x)
 		ret = 0
 		if (self.checkPara(y,0,@mMasuCnt - 1) == 0 && self.checkPara(x,0,@mMasuCnt - 1) == 0) then
@@ -173,17 +144,12 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標の獲得コマ数取得
-	# ///	@fn				getMasuStsCnt(color, y, x)
-	# ///	@param[in]		color		コマ色
-	# ///	@param[in]		y			マスのY座標
-	# ///	@param[in]		x			マスのX座標
-	# ///	@return			-1 : 失敗 それ以外 : 獲得コマ数
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標の獲得コマ数取得
+	#
+	# @param color コマ色
+	# @param y マスのY座標
+	# @param x マスのX座標
+	# @return -1 : 失敗 それ以外 : 獲得コマ数
 	def getMasuStsCnt(color, y, x)
 		ret = -1
 		if (self.checkPara(y,0,@mMasuCnt - 1) == 0 && self.checkPara(x,0,@mMasuCnt - 1) == 0) then
@@ -196,15 +162,10 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定色が現在置ける場所があるかチェック
-	# ///	@fn				getColorEna(color)
-	# ///	@param[in]		color		コマ色
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定色が現在置ける場所があるかチェック
+	#
+	# @param color コマ色
+	# @return 0 : ある それ以外 : ない
 	def getColorEna(color)
 		ret = -1
 		for i in 0..(@mMasuCnt - 1) do
@@ -218,14 +179,8 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			ゲーム終了かチェック
-	# ///	@fn				getGameEndSts
-	# ///	@return			0 : 続行 それ以外 : ゲーム終了
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# ゲーム終了かチェック
+	# @return 0 : 続行 それ以外 : ゲーム終了
 	def getGameEndSts
 		ret = 1
 		if (self.getColorEna(@reversiConst.REVERSI_STS_BLACK) == 0) then
@@ -237,17 +192,12 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標にコマを置く
-	# ///	@fn				setMasuSts(color, y, x)
-	# ///	@param[in]		color		コマ色
-	# ///	@param[in]		y			マスのY座標
-	# ///	@param[in]		x			マスのX座標
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標にコマを置く
+	#
+	# @param color コマ色
+	# @param y マスのY座標
+	# @param x マスのX座標
+	# @return 0 : 成功 それ以外 : 失敗
 	def setMasuSts(color, y, x)
 		ret = -1
 		if (self.getMasuStsEna(color,y,x) != 0) then
@@ -268,17 +218,12 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標にコマを強制的に置く
-	# ///	@fn				setMasuStsForcibly(color, y, x)
-	# ///	@param[in]		color		コマ色
-	# ///	@param[in]		y			マスのY座標
-	# ///	@param[in]		x			マスのX座標
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標にコマを強制的に置く
+	#
+	# @param color コマ色
+	# @param y マスのY座標
+	# @param x マスのX座標
+	# @return 0 : 成功 それ以外 : 失敗
 	def setMasuStsForcibly(color, y, x)
 		ret = 0
 		@mMasuStsOld = Marshal.load(Marshal.dump(@mMasuSts))
@@ -286,15 +231,10 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			マスの数変更
-	# ///	@fn				setMasuCnt(cnt)
-	# ///	@param[in]		cnt		マスの数
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# マスの数変更
+	#
+	# @param cnt マスの数
+	# @return 0 : 成功 それ以外 : 失敗
 	def setMasuCnt(cnt)
 		ret = -1
 		chg = 0
@@ -311,16 +251,11 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			ポイント座標取得
-	# ///	@fn				getPoint(color, num)
-	# ///	@param[in]		color		コマ色
-	# ///	@param[in]		num			ポイント
-	# ///	@return			ポイント座標 nil : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# ポイント座標取得
+	#
+	# @param color コマ色
+	# @param num 置ける場所の番号(0から)
+	# @return ポイント座標 nil : 失敗
 	def getPoint(color,num)
 		ret = nil
 		if (self.checkPara(num,0,(@mMasuCnt * @mMasuCnt)) == 0) then
@@ -333,15 +268,10 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			ポイント座標数取得
-	# ///	@fn				getPointCnt(color)
-	# ///	@param[in]		color		コマ色
-	# ///	@return			ポイント座標数取得
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 置ける場所の数を取得
+	#
+	# @param color コマ色
+	# @return 置ける場所の数
 	def getPointCnt(color)
 		ret = 0
 		if (color == @reversiConst.REVERSI_STS_BLACK) then
@@ -352,15 +282,10 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			コマ数取得
-	# ///	@fn				getBetCnt(color)
-	# ///	@param[in]		color		コマ色
-	# ///	@return			コマ数取得
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# コマ数取得
+	#
+	# @param color コマ色
+	# @return コマ数
 	def getBetCnt(color)
 		ret = 0
 		if (color == @reversiConst.REVERSI_STS_BLACK) then
@@ -371,19 +296,10 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			パス判定
-	# ///	@param[in]		color		コマ色
-	# ///	@param[in]		y			マスのY座標
-	# ///	@param[in]		x			マスのX座標
-	# ///	@return			パス判定
-	# ///					- 0 : NOT PASS
-	# ///					- 1 : PASS
-	# ///
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 履歴取得
+	#
+	# @param num 履歴の番号(0から)
+	# @return 履歴 nil : 失敗
 	def getHistory(num)
 		ret = nil
 		if (self.checkPara(num,0,(@mMasuCnt * @mMasuCnt)) == 0) then
@@ -392,29 +308,19 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			履歴数取得
-	# ///	@fn				getHistoryCnt(color)
-	# ///	@return			履歴数
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 履歴数取得
+	# @return 履歴数
 	def getHistoryCnt()
 		ret = @mMasuHistCur
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			ポイント座標解析取得
-	# ///	@param[in]		color		コマ色
-	# ///	@param[in]		y			マスのY座標
-	# ///	@param[in]		x			マスのX座標
-	# ///	@return			ポイント座標解析 nil : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 角の隣のマスから伸びる列で、自分のコマの先に相手のコマが続いていないか調べる
+	#
+	# @param color コマ色
+	# @param y 角の隣のマスのY座標
+	# @param x 角の隣のマスのX座標
+	# @return 1 : 続いていない 0 : 続いている、または自分のコマがない
 	def checkEdge(color,y,x)
 		style = 0
 		flg1 = 0
@@ -652,16 +558,11 @@ class Reversi
 		return style
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標が角か取得
-	# ///	@fn				getEdgeSideZero(y, x)
-	# ///	@param[in]		y			Y座標
-	# ///	@param[in]		x			X座標
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標が角か取得
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @return 0 : 当てはまる それ以外 : 当てはまらない
 	def getEdgeSideZero(y, x)
 		ret = -1
 		if (\
@@ -675,16 +576,11 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標が角の一つ手前か取得
-	# ///	@fn				getEdgeSideOne(y, x)
-	# ///	@param[in]		y			Y座標
-	# ///	@param[in]		x			X座標
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標が角の一つ手前か取得
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @return 0 : 当てはまる それ以外 : 当てはまらない
 	def getEdgeSideOne(y, x)
 		ret = -1
 		if(\
@@ -706,16 +602,11 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標が角の二つ手前か取得
-	# ///	@fn				getEdgeSideTwo(y, x)
-	# ///	@param[in]		y			Y座標
-	# ///	@param[in]		x			X座標
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標が角の二つ手前か取得
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @return 0 : 当てはまる それ以外 : 当てはまらない
 	def getEdgeSideTwo(y, x)
 		ret = -1
 		if(\
@@ -737,16 +628,11 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			指定座標が角の三つ以上手前か取得
-	# ///	@fn				getEdgeSideThree(y, x)
-	# ///	@param[in]		y			Y座標
-	# ///	@param[in]		x			X座標
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 指定座標が角の三つ以上手前か取得
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @return 0 : 当てはまる それ以外 : 当てはまらない
 	def getEdgeSideThree(y, x)
 		ret = -1
 		if(\
@@ -761,15 +647,11 @@ class Reversi
 	end
 
 	#private
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			各コマの置ける場所等のステータス作成
-	# ///	@fn				makeMasuSts(color)
-	# ///	@param[in]		color		ステータスを作成するコマ
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+
+	# 各コマの置ける場所等のステータス作成
+	#
+	# @param color ステータスを作成するコマ
+	# @return [void]
 	def makeMasuSts(color)
 		flg = 0
 		okflg = 0
@@ -966,17 +848,12 @@ class Reversi
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			コマをひっくり返す
-	# ///	@fn				revMasuSts(color, y, x)
-	# ///	@param[in]		color		ひっくり返す元コマ
-	# ///	@param[in]		y			ひっくり返す元コマのY座標
-	# ///	@param[in]		x			ひっくり返す元コマのX座標
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# コマをひっくり返す
+	#
+	# @param color ひっくり返す元コマ
+	# @param y ひっくり返す元コマのY座標
+	# @param x ひっくり返す元コマのX座標
+	# @return [void]
 	def revMasuSts(color, y, x)
 		cnt1 = 0
 		cnt2 = 0
@@ -1188,17 +1065,12 @@ class Reversi
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			パラメーター範囲チェック
-	# ///	@fn				checkPara(para, min, max)
-	# ///	@param[in]		para		チェックパラメーター
-	# ///	@param[in]		min			パラメーター最小値
-	# ///	@param[in]		max			パラメーター最大値
-	# ///	@return			0 : 成功 それ以外 : 失敗
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# パラメーター範囲チェック
+	#
+	# @param para チェックパラメーター
+	# @param min パラメーター最小値
+	# @param max パラメーター最大値
+	# @return 0 : 成功 それ以外 : 失敗
 	def checkPara(para, min, max)
 		ret = -1
 		if (min <= para && para <= max) then
@@ -1206,12 +1078,4 @@ class Reversi
 		end
 		return ret
 	end
-
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			解析を行う(黒)
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
 end
