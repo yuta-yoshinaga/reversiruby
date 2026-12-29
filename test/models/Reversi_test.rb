@@ -1,223 +1,119 @@
 require 'test_helper'
 
 class ReversiTest < ActiveSupport::TestCase
-
   def setup
-    @reversiConst = ReversiConst.new()
-    #Rails.logger.debug @reversiConst.to_yaml
-    @obj = Reversi.new(8,8)
-    #Rails.logger.debug @obj.to_yaml
+    @obj = Reversi.new(8, 8)
   end
 
-  test "initialize" do
-    res = false
-    if (@obj != nil) then
-      res = true
+  SQUARES = (0...8).to_a.product((0...8).to_a)
+
+  # An empty board with these stones, given as [color, y, x].
+  def place(*stones)
+    SQUARES.each { |y, x| @obj.setMasuStsForcibly(0, y, x) }
+    stones.each { |stone| @obj.setMasuStsForcibly(*stone) }
+  end
+
+  def stones(color) = SQUARES.select { |y, x| @obj.getMasuSts(y, x) == color }
+
+  def points(color)
+    Array.new(@obj.getPointCnt(color)) { |i| [@obj.getPoint(color, i).y, @obj.getPoint(color, i).x] }
+  end
+
+  test 'reset creates the legal opening and four one-stone moves' do
+    @obj.setMasuSts(1, 2, 4)
+    @obj.reset
+    assert_equal [[3, 3], [4, 4]], stones(1)
+    assert_equal [[3, 4], [4, 3]], stones(2)
+    assert_equal [2, 2, 0], [@obj.getBetCnt(1), @obj.getBetCnt(2), @obj.getHistoryCnt]
+    { 1 => [[2, 4], [3, 5], [4, 2], [5, 3]], 2 => [[2, 3], [3, 2], [4, 5], [5, 4]] }.each do |color, moves|
+      assert_equal moves, points(color)
+      # All of them turn the most stones, which is 1.
+      marks = moves.map { |y, x| [@obj.getMasuStsEna(color, y, x), @obj.getMasuStsCnt(color, y, x)] }
+      assert_equal [[2, 1]] * 4, marks
     end
-    assert res
   end
 
-  test "reset" do
-    res = true
-    @obj.reset()
-    assert res
+  test 'a move turns stones and is kept with the board before it' do
+    assert_equal 0, @obj.setMasuSts(1, 2, 4)
+    assert_equal [[2, 4], [3, 3], [3, 4], [4, 4]], stones(1)
+    assert_equal [4, 1], [@obj.getBetCnt(1), @obj.getBetCnt(2)]
+    assert_equal [0, 2], [@obj.getMasuStsOld(2, 4), @obj.getMasuStsOld(3, 4)]
+    assert_equal [[2, 3], [2, 5], [4, 5]], points(2)
+    move = @obj.getHistory(0)
+    assert_equal [1, 1, 2, 4], [@obj.getHistoryCnt, move.color, move.point.y, move.point.x]
   end
 
-  test "getMasuSts" do
-    res = true
-    masu = @obj.getMasuSts(0,0)
-    if(masu != @reversiConst.REVERSI_STS_NONE) then
-      res = false
+  test 'squares outside of the board have no state' do
+    [[-1, 0], [0, -1], [8, 0], [0, 8]].each do |y, x|
+      state = [@obj.getMasuSts(y, x), @obj.getMasuStsOld(y, x), @obj.getMasuStsEna(1, y, x), @obj.getMasuStsCnt(1, y, x)]
+      assert_equal [-1, -1, 0, -1], state
     end
-    assert res
+    assert_nil @obj.getPoint(1, -1)
+    assert_nil @obj.getHistory(-1)
   end
 
-  test "getMasuStsOld" do
-    res = true
-    masu = @obj.getMasuStsOld(0,0)
-    if(masu != @reversiConst.REVERSI_STS_NONE) then
-      res = false
+  test 'setters report invalid moves and board sizes' do
+    assert_equal(-1, @obj.setMasuSts(1, 0, 0))
+    assert_equal 0, @obj.setMasuStsForcibly(1, 0, 0)
+    @obj.setMasuStsForcibly(2, 0, 0)
+    assert_equal [2, 1], [@obj.getMasuSts(0, 0), @obj.getMasuStsOld(0, 0)]
+    assert_equal(-1, @obj.setMasuCnt(21))
+    assert_equal 0, @obj.setMasuCnt(6)
+    assert_equal 6, @obj.mMasuCnt
+    assert_equal [1, 0], [@obj.getMasuSts(2, 2), @obj.getMasuSts(0, 0)]
+  end
+
+  test 'makeMasuSts marks the legal moves and those that turn the most stones' do
+    place([1, 3, 5], [2, 3, 3], [2, 3, 4], [2, 4, 5])
+    assert_equal 0, @obj.makeMasuSts(1)
+    assert_equal [[3, 2], [5, 5]], points(1)
+    assert_equal [2, 2], [@obj.getMasuStsEna(1, 3, 2), @obj.getMasuStsCnt(1, 3, 2)]
+    assert_equal [1, 1], [@obj.getMasuStsEna(1, 5, 5), @obj.getMasuStsCnt(1, 5, 5)]
+    assert_equal [1, 3], [@obj.getBetCnt(1), @obj.getBetCnt(2)]
+    place([1, 3, 3])
+    assert_equal(-1, @obj.makeMasuSts(2))
+    assert_equal [], points(2)
+  end
+
+  test 'revMasuSts turns only the lines that end with a stone of the same color' do
+    directions = [-1, 0, 1].product([-1, 0, 1]) - [[0, 0]]
+    directions.each do |dy, dx|
+      line = (0..3).map { |i| [3 + i * dy, 3 + i * dx] }
+      others = directions - [[dy, dx]]
+      place([1, 3, 3], [1, *line[3]], *line[1, 2].map { |square| [2, *square] },
+            *others.map { |y, x| [2, 3 + y, 3 + x] })
+      @obj.revMasuSts(1, 3, 3)
+      assert_equal line.sort, stones(1)
     end
-    assert res
   end
 
-  test "getMasuStsEna" do
-    res = true
-    masu = @obj.getMasuStsEna(@reversiConst.REVERSI_STS_BLACK,0,0)
-    if(masu != 0) then
-      res = false
+  test 'the squares at and near the corners' do
+    { getEdgeSideZero: [[0, 0], [0, 7], [7, 0], [7, 7]],
+      getEdgeSideOne: [[0, 1], [0, 6], [1, 0], [1, 1], [1, 6], [1, 7], [6, 0], [6, 1], [6, 6], [6, 7], [7, 1], [7, 6]],
+      getEdgeSideTwo: [[0, 2], [0, 5], [2, 0], [2, 2], [2, 5], [2, 7], [5, 0], [5, 2], [5, 5], [5, 7], [7, 2], [7, 5]],
+      getEdgeSideThree: [[0, 3], [0, 4], [3, 0], [3, 7], [4, 0], [4, 7], [7, 3], [7, 4]] }.each do |name, squares|
+      found = SQUARES.select { |y, x| @obj.public_send(name, y, x) == 0 }
+      assert_equal squares, found, name
     end
-    assert res
   end
 
-  test "getMasuStsCnt" do
-    res = true
-    masu = @obj.getMasuStsCnt(@reversiConst.REVERSI_STS_BLACK,0,0)
-    if(masu != 0) then
-      res = false
+  test 'checkEdge accepts a square beside a corner when only own stones follow it' do
+    # The square and the next one that it looks at. It looks up from the two lower diagonal
+    # squares, not along the diagonal. The recorded games depend on that.
+    { [0, 1] => [0, 2], [1, 0] => [2, 0], [1, 1] => [2, 2],
+      [0, 6] => [0, 5], [1, 7] => [2, 7], [1, 6] => [2, 5],
+      [6, 0] => [5, 0], [7, 1] => [7, 2], [6, 1] => [5, 1],
+      [6, 7] => [5, 7], [7, 6] => [7, 5], [6, 6] => [5, 6] }.each do |(y, x), (y2, x2)|
+      behind = [2 * y2 - y, 2 * x2 - x]
+      place
+      assert_equal 0, @obj.checkEdge(1, y, x)
+      place([1, y2, x2])
+      assert_equal 1, @obj.checkEdge(1, y, x), [y, x]
+      assert_equal 0, @obj.checkEdge(2, y, x)
+      place([1, y2, x2], [2, *behind])
+      assert_equal 0, @obj.checkEdge(1, y, x), [y, x]
     end
-    assert res
+    place([1, 3, 4])
+    assert_equal 0, @obj.checkEdge(1, 3, 3)
   end
-
-  test "getColorEna" do
-    res = true
-    masu = @obj.getColorEna(@reversiConst.REVERSI_STS_BLACK)
-    if(masu == -1) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getGameEndSts" do
-    res = true
-    masu = @obj.getGameEndSts()
-    if(masu == 1) then
-      res = false
-    end
-    assert res
-  end
-
-  test "setMasuSts" do
-    res = true
-    masu = @obj.setMasuSts(@reversiConst.REVERSI_STS_BLACK,2,4)
-    if(masu != 0) then
-      res = false
-    end
-    @obj.reset()
-    assert res
-  end
-
-  test "setMasuStsForcibly" do
-    res = true
-    masu = @obj.setMasuStsForcibly(@reversiConst.REVERSI_STS_BLACK,2,4)
-    if(masu != 0) then
-      res = false
-    end
-    @obj.reset()
-    assert res
-  end
-
-  test "setMasuCnt" do
-    res = true
-    masu = @obj.setMasuCnt(@reversiConst.DEF_MASU_CNT_8_VAL)
-    if(masu != 0) then
-      res = false
-    end
-    @obj.reset()
-    assert res
-  end
-
-  test "getPoint" do
-    res = true
-    masu = @obj.getPoint(@reversiConst.REVERSI_STS_BLACK,0)
-    if(masu == nil) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getPointCnt" do
-    res = true
-    masu = @obj.getPointCnt(@reversiConst.REVERSI_STS_BLACK)
-    if(masu == 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getBetCnt" do
-    res = true
-    masu = @obj.getBetCnt(@reversiConst.REVERSI_STS_BLACK)
-    if(masu == 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getHistory" do
-    res = true
-    masu = @obj.getHistory(0)
-    if(masu == nil) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getHistoryCnt" do
-    res = true
-    masu = @obj.getHistoryCnt()
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "checkEdge" do
-    res = true
-    masu = @obj.checkEdge(@reversiConst.REVERSI_STS_BLACK,2,4)
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getEdgeSideZero" do
-    res = true
-    masu = @obj.getEdgeSideZero(0,0)
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getEdgeSideOne" do
-    res = true
-    masu = @obj.getEdgeSideOne(1,1)
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getEdgeSideTwo" do
-    res = true
-    masu = @obj.getEdgeSideTwo(0,2)
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getEdgeSideThree" do
-    res = true
-    masu = @obj.getEdgeSideThree(0,3)
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "makeMasuSts" do
-    res = true
-    @obj.makeMasuSts(@reversiConst.REVERSI_STS_BLACK)
-    @obj.makeMasuSts(@reversiConst.REVERSI_STS_WHITE)
-    assert res
-  end
-
-  test "revMasuSts" do
-    res = true
-    @obj.revMasuSts(@reversiConst.REVERSI_STS_BLACK,2,4)
-    assert res
-  end
-
-  test "checkPara" do
-    res = true
-    masu = @obj.checkPara(0,0,1)
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-
 end

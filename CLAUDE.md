@@ -42,7 +42,7 @@ scripts/run.sh          # serve at http://127.0.0.1:3000
 
 Coverage is line coverage. Every file in `app/models` needs 80%. Do not lower the threshold or add exceptions. RuboCop runs only Lint and Security; existing findings are recorded in `.rubocop_todo.yml`. Do not add new todo entries.
 
-CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Existing tests often set `res = true` and later `assert res`, which does not check behavior. New tests should compare values with `assert_equal`.
+CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Tests compare values with `assert_equal`.
 
 `test/models/golden_game_test.rb` replays full games and compares them with a recording. The games of the levels weak and normal and of two players were recorded on Ruby 2.6, the others with the search. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
 
@@ -54,7 +54,7 @@ The agent safety hooks listed in `.claude/hooks/shared-hooks.manifest` are copie
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
-Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
+Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. The root one installs the gems in the full image and runs the server from the slim one, without compilers and not as root; a gem that needs a system library at run time needs it there too. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
 
 ## Updates
 

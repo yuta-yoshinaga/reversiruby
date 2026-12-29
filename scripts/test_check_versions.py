@@ -92,6 +92,15 @@ class CheckVersionsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("一致しません", result.stderr)
 
+    def test_stages_of_the_dockerfile_must_match(self):
+        dockerfile = self.root / "Dockerfile"
+        dockerfile.write_text("FROM ruby:4.0.10-trixie AS gems\nFROM ruby:4.0.10-slim-trixie\n")
+        self.assertEqual(self.invoke().returncode, 0)
+        dockerfile.write_text("FROM ruby:4.0.10-trixie AS gems\nFROM ruby:4.0.11-slim-trixie\n")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("一致しません", result.stderr)
+
     def test_invalid_json_and_missing_current_series_fail(self):
         (self.data / "ruby.json").write_text("{")
         result = self.invoke()

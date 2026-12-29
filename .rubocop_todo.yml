@@ -4,9 +4,6 @@ Lint/UselessAssignment:
 Lint/EmptyConditionalBody:
   Exclude:
     - app/models/ReversiPlay.rb
-Lint/FloatComparison:
-  Exclude:
-    - test/models/ReversiAnz_test.rb
 Lint/ScriptPermission:
   Exclude:
     - bin/**

@@ -9,21 +9,17 @@ class ReversiPlayTest < ActiveSupport::TestCase
     #Rails.logger.debug @obj.to_yaml
   end
 
-  test "initialize" do
-    res = false
-    if (@obj != nil) then
-      res = true
-    end
-    assert res
+  test 'initialize and opening move update the board' do
+    assert_equal [0, 0, 0], [@obj.mCurColor, @obj.mGameEndSts, @obj.mPlayLock]
+    @obj.mSetting.mMode = 1
+    @obj.reset
+    @obj.reversiPlay(2, 4)
+    stones = [[2, 4], [3, 4], [3, 3], [4, 3]].map { |y, x| @obj.mReversi.getMasuSts(y, x) }
+    assert_equal [1, 1, 1, 2], stones
+    assert_equal 1, @obj.mReversi.getHistoryCnt
   end
 
-  test "reversiPlay" do
-    res = true
-    @obj.reversiPlay(2,4)
-    assert res
-  end
-
-  test "reversiPlaySub" do
+  test 'reversiPlaySub' do
     [0, 1, 2, 3].each do |type|
       game = new_game(mType: type)
       game.mReversi.setMasuSts(1, 1, 3)
@@ -32,19 +28,36 @@ class ReversiPlayTest < ActiveSupport::TestCase
     end
   end
 
-  test "reversiPlayEnd" do
-    res = true
-    @obj.reversiPlayEnd()
-    assert res
+  test 'reversiPlayEnd records finish events once' do
+    events = Events.new
+    @obj.mSetting.mEndAnim = 0
+    @obj.mDelegate = events
+    @obj.reversiPlayEnd
+    assert_equal 1, @obj.mGameEndSts
+    assert_equal 1, events.of(:GameResult).length
+    assert_equal ['ゲーム終了'], (events.of(:ViewMsgDlg).map { |event| event[1] })
+    assert_equal 1, events.of(:Wait).length
+    @obj.reversiPlayEnd
+    assert_equal 1, events.of(:GameResult).length
   end
 
-  test "reversiPlayPass" do
-    res = true
-    @obj.reversiPlayPass(@reversiConst.REVERSI_STS_BLACK)
-    assert res
+  test 'reversiPlayPass records each pass message' do
+    events = Events.new
+    @obj.mDelegate = events
+    @obj.mSetting.mMode = 0
+    @obj.mCurColor = 1
+    [[1, 'あなたはパスです。'], [2, 'CPUはパスです。']].each do |color, message|
+      @obj.reversiPlayPass(color)
+      assert_equal message, events.of(:ViewMsgDlg).last[2]
+    end
+    @obj.mSetting.mMode = 1
+    [[1, 'プレイヤー1はパスです。'], [2, 'プレイヤー2はパスです。']].each do |color, message|
+      @obj.reversiPlayPass(color)
+      assert_equal message, events.of(:ViewMsgDlg).last[2]
+    end
   end
 
-  test "reversiPlayCpu" do
+  test 'reversiPlayCpu' do
     game = new_game({})
     assert_equal 0, game.reversiPlayCpu(1, 0, 0)
     assert_equal [], game.moves
@@ -52,19 +65,28 @@ class ReversiPlayTest < ActiveSupport::TestCase
     assert_equal [1], game.moves.map(&:first)
   end
 
-  test "drawUpdate" do
-    res = true
-    @obj.drawUpdate(@reversiConst.DEF_ASSIST_ON)
-    assert res
+  test 'drawUpdate draws the changed squares and drawUpdateForcibly the board' do
+    game = new_game(mMasuCnt: 8)
+    events = game.mDelegate
+    events.list.clear
+    game.mReversi.setMasuSts(1, 2, 4)
+    game.drawUpdate(0)
+    assert_equal [[:DrawSingle, 2, 4, 1, 0, 0], [:DrawSingle, 3, 4, 1, 0, 0]], events.of(:DrawSingle)
+    assert_equal [[:CurColMsg, 'あなたはプレイヤー1です ']], events.of(:CurColMsg)
+    assert_equal [[:CurStsMsg, 'プレイヤー1 = 4 プレイヤー2 = 1']], events.of(:CurStsMsg)
+
+    # The board, then the marks or their removal.
+    { 1 => 6, 0 => 3 }.each do |assist, marks|
+      events.list.clear
+      game.drawUpdateForcibly(assist)
+      drawn = events.of(:DrawSingle)
+      assert_equal [128, marks], [drawn.length, drawn.count { |event| event[4] != 0 }]
+      assert_equal [[:LastMove, 2, 4]], events.of(:LastMove)
+      assert_equal 1, events.of(:Moves).length
+    end
   end
 
-  test "drawUpdateForcibly" do
-    res = true
-    @obj.drawUpdateForcibly(@reversiConst.DEF_ASSIST_ON)
-    assert res
-  end
-
-  test "reset clears move history" do
+  test 'reset clears move history' do
     @obj.mSetting.mMode = 1
     @obj.reset()
     @obj.reversiPlay(2,4)
@@ -73,28 +95,63 @@ class ReversiPlayTest < ActiveSupport::TestCase
     assert_equal 0, @obj.mReversi.getHistoryCnt()
   end
 
-  test "gameEndAnimExec" do
-    res = true
-    @obj.gameEndAnimExec()
-    assert res
+  test 'execMessage sends what each message asks for' do
+    game = new_game(mMasuCnt: 8)
+    events = game.mDelegate
+    events.list.clear
+    game.sendDrawMsg(3, 3)
+    game.sendDrawInfoMsg(2, 4)
+    point = ReversiPoint.new
+    point.y = point.x = 3
+    game.execMessage(@reversiConst.LC_MSG_ERASE, point)
+    game.execMessage(@reversiConst.LC_MSG_ERASE_INFO, point)
+    squares = [[3, 3, 1, 0, 0], [2, 4, 0, 2, 1], [3, 3, 0, 0, '0'], [3, 3, 1, 0, '0']]
+    assert_equal squares.map { |square| [:DrawSingle, *square] }, events.list
+
+    # The squares drawn, those with a stone and those with a mark.
+    { DRAW_ALL: [64, 4, 4], ERASE_ALL: [64, 0, 0], DRAW_INFO_ALL: [64, 4, 4], ERASE_INFO_ALL: [64, 4, 0],
+      DRAW_ALL_RESET: [0, 0, 0], MSG_DLG: [0, 0, 0] }.each do |name, counts|
+      events.list.clear
+      game.execMessage(@reversiConst.public_send("LC_MSG_#{name}"), nil)
+      drawn = events.of(:DrawSingle)
+      assert_equal counts, [events.list.length, drawn.count { |event| event[3] != 0 }, drawn.count { |event| event[4] != 0 }], name
+    end
+
+    events.list.clear
+    [:CUR_COL, :CUR_COL_ERASE, :CUR_STS, :CUR_STS_ERASE].each do |name|
+      game.execMessage(@reversiConst.public_send("LC_MSG_#{name}"), nil)
+    end
+    texts = [[:CurColMsg, 'あなたはプレイヤー1です '], [:CurColMsg, ''], [:CurStsMsg, 'プレイヤー1 = 2 プレイヤー2 = 2'], [:CurStsMsg, '']]
+    assert_equal texts, events.list
+    { [0, 2] => 'あなたはプレイヤー2です ', [1, 1] => 'プレイヤー1の番です ', [1, 2] => 'プレイヤー2の番です ' }.each do |(mode, color), text|
+      game.mSetting.mMode = mode
+      game.mCurColor = color
+      game.execMessage(@reversiConst.LC_MSG_CUR_COL, nil)
+      assert_equal [:CurColMsg, text], events.list.last
+    end
+
+    game.mPlayLock = 1
+    game.execMessage(@reversiConst.LC_MSG_DRAW_END, nil)
+    assert_equal 0, game.mPlayLock
   end
 
-  test "sendDrawMsg" do
-    res = true
-    @obj.sendDrawMsg(0,0)
-    assert res
-  end
+  test 'gameEndAnimExec lines up the stones of both players' do
+    game = new_game(mEndAnim: 1)
+    game.mReversi.setMasuSts(1, 1, 3)
+    events = game.mDelegate
+    events.list.clear
+    game.gameEndAnimExec
+    assert_equal [[:CurColMsg, ''], [:CurStsMsg, '']], events.list.first(2)
+    drawn = events.of(:DrawSingle)
+    erased, stones = drawn.partition { |event| event[3] == 0 }
+    assert_equal 36, erased.length
+    stones = stones.map { |event| event[1, 3] }
+    assert_equal [[0, 0, 1], [5, 5, 2], [0, 1, 1], [0, 2, 1], [0, 3, 1]], stones
 
-  test "sendDrawInfoMsg" do
-    res = true
-    @obj.sendDrawInfoMsg(0,0)
-    assert res
-  end
-
-  test "execMessage" do
-    res = true
-    @obj.execMessage(@reversiConst.LC_MSG_CUR_COL,nil)
-    assert res
+    game = new_game(mEndAnim: 0)
+    game.mDelegate.list.clear
+    game.gameEndAnimExec
+    assert_equal [], game.mDelegate.list
   end
 
   class Screen
@@ -139,14 +196,14 @@ class ReversiPlayTest < ActiveSupport::TestCase
     screen
   end
 
-  test "marks the legal squares after a pass between two players" do
+  test 'marks the legal squares after a pass between two players' do
     screen = two_player_pass(@reversiConst.DEF_ASSIST_ON)
     assert_equal 1, screen.messages.length
     assert_equal @reversiConst.REVERSI_STS_WHITE, @obj.mCurColor
     assert_equal [[1, 1], [1, 3], [2, 1]], screen.marked
   end
 
-  test "marks nothing after a pass without the assist" do
+  test 'marks nothing after a pass without the assist' do
     screen = two_player_pass(@reversiConst.DEF_ASSIST_OFF)
     assert_equal 1, screen.messages.length
     assert_equal [], screen.marked
@@ -237,7 +294,7 @@ class ReversiPlayTest < ActiveSupport::TestCase
         game.undo
         assert_equal [ended, 0, 1], [game.moves, game.mUndone, game.mGameEndSts]
         game = new_game(mMode: mode, mPlayer: player, mType: type)
-        assert_equal true, game.restore(positions.last[0].map { |_, y, x| [y, x] })
+        assert_equal true, (game.restore(positions.last[0].map { |_, y, x| [y, x] }))
         positions[0...-1].reverse_each do |before|
           game.undo
           assert_equal before, [game.moves, game.mCurColor, game.mReversi.mMasuSts.flatten]
