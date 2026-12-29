@@ -18,6 +18,7 @@ class GoldenGameTest < ActiveSupport::TestCase
 
     # The recording is older than this event.
     def LastMove(*) = nil
+    def Moves(*) = nil
   end
 
   def scenarios(seed_offset = 0)

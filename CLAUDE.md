@@ -2,9 +2,9 @@
 
 ## Overview
 
-ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, or `reversiPlay`. Settings that the game does not support get a 400, and a command for a game the server no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, and `LastMove` calls as callbacks.
+ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, `reversiPlay`, or `undo`. Settings that the game does not support get a 400, and a command for a game the browser no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, `LastMove`, and `Moves` calls as callbacks.
 
-The controller stores `ReversiPlay` as Marshal data encoded with Base64 in the session. `activerecord-session_store` stores sessions in the `sessions` table. `Marshal.load` restores session data; never pass user input to it. Changing model instance variables can make saved sessions incompatible.
+The controller stores the unfinished or finished game in a plain browser cookie as settings and moves, then replays the moves when it loads the game. The cookie format starts with a format number. Changing the fields needs a new format number, and code that keeps reading the one before it.
 
 ## Requirements
 
