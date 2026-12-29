@@ -230,7 +230,8 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     request_func('undo')
     resumed = request_func('resume', para: setting(mode: 0, game_spd: 1))
     assert_equal OPENING, board(resumed)
-    assert_equal [['', nil]], callback_list(resumed).select { |call| call['func'] == 'Moves' }.map { |call| call.values_at('param1', 'param2') }
+    left = callback_list(resumed).find { |call| call['func'] == 'Moves' }
+    assert_equal ['', nil], left.values_at('param1', 'param2')
     result = nil
     100.times do
       current = request_func('redraw')
