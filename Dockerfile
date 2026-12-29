@@ -9,7 +9,7 @@ WORKDIR /myapp
 COPY --from=gems /usr/local/bundle /usr/local/bundle
 COPY . .
 # The server writes only here.
-RUN useradd --system app && mkdir -p log tmp/pids && chown -R app log tmp
+RUN useradd --system --create-home app && mkdir -p log tmp/pids && chown -R app log tmp
 USER app
 ENTRYPOINT ["/myapp/entrypoint.sh"]
 EXPOSE 3000
