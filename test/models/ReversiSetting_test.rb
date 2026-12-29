@@ -3,7 +3,7 @@ require 'test_helper'
 class ReversiSettingTest < ActiveSupport::TestCase
   test 'reset restores the defaults' do
     setting = ReversiSetting.new
-    setting.mMode = 0
+    setting.instance_variables.grep(/@m/).each { |name| setting.instance_variable_set(name, -1) }
     setting.reset
     assert_equal [0, 2, 1, 1, 1, 1, 8, 8, 500, 50, 100, 500, '#000000', '#FFFFFF', '#00FF00', '#000000'],
       [setting.mMode, setting.mType, setting.mPlayer, setting.mAssist, setting.mGameSpd, setting.mEndAnim, setting.mMasuCntMenu, setting.mMasuCnt,
