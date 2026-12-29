@@ -98,12 +98,11 @@ class ReversiTest < ActiveSupport::TestCase
   end
 
   test 'checkEdge accepts a square beside a corner when only own stones follow it' do
-    # The square and the next one that it looks at. It looks up from the two lower diagonal
-    # squares, not along the diagonal. The recorded games depend on that.
+    # The square and the next one that it looks at.
     { [0, 1] => [0, 2], [1, 0] => [2, 0], [1, 1] => [2, 2],
       [0, 6] => [0, 5], [1, 7] => [2, 7], [1, 6] => [2, 5],
-      [6, 0] => [5, 0], [7, 1] => [7, 2], [6, 1] => [5, 1],
-      [6, 7] => [5, 7], [7, 6] => [7, 5], [6, 6] => [5, 6] }.each do |(y, x), (y2, x2)|
+      [6, 0] => [5, 0], [7, 1] => [7, 2], [6, 1] => [5, 2],
+      [6, 7] => [5, 7], [7, 6] => [7, 5], [6, 6] => [5, 5] }.each do |(y, x), (y2, x2)|
       behind = [2 * y2 - y, 2 * x2 - x]
       place
       assert_equal 0, @obj.checkEdge(1, y, x)
@@ -115,5 +114,29 @@ class ReversiTest < ActiveSupport::TestCase
     end
     place([1, 3, 4])
     assert_equal 0, @obj.checkEdge(1, 3, 3)
+  end
+
+  test 'checkEdge gives the same answer for mirrored boards' do
+    answers = []
+    [6, 8].each do |size|
+      random = Random.new(size)
+      @obj.setMasuCnt(size)
+      last = size - 1
+      squares = (0..last).to_a.product((0..last).to_a)
+      mirrors = [->(y, x) { [y, x] }, ->(y, x) { [y, last - x] }, ->(y, x) { [last - y, x] }, ->(y, x) { [last - y, last - x] }]
+      300.times do
+        stones = squares.to_h { |square| [square, random.rand(3)] }
+        [[0, 1], [1, 0], [1, 1]].each do |beside|
+          # The CPU asks only about squares where it can play.
+          found = mirrors.map do |mirror|
+            squares.each { |square| @obj.setMasuStsForcibly(square == beside ? 0 : stones[square], *mirror.call(*square)) }
+            [1, 2].map { |color| @obj.checkEdge(color, *mirror.call(*beside)) }
+          end
+          assert_equal [found.first] * 4, found, [size, beside, stones].inspect
+          answers.concat(found.first)
+        end
+      end
+    end
+    assert_equal [0, 1], answers.uniq.sort
   end
 end

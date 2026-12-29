@@ -3,6 +3,7 @@ require 'json'
 # Answers the page. It is also the delegate of ReversiPlay, and collects the calls that the page has to make.
 class FrontControllerController < ApplicationController
 	protect_from_forgery :except => [:post]
+	before_action :refuse_other_sites
 
 	# The commands that can start a game.
 	STARTS = ["setSetting", "resume"].freeze
@@ -44,6 +45,9 @@ class FrontControllerController < ApplicationController
 			rvPlay.reversiPlay(params[:y].to_i, params[:x].to_i)
 		elsif func == "undo" then
 			rvPlay.undo()
+		elsif func == "resume" then
+			rvPlay.changeSetting(setting)
+			rvPlay.redraw()
 		else
 			rvPlay.redraw()
 		end
@@ -145,7 +149,25 @@ class FrontControllerController < ApplicationController
 
 	private
 
+	# Refuses a command that a page of another site sent. A browser names the site in
+	# Sec-Fetch-Site, or an older one in Origin. Render ends TLS, so the scheme says nothing.
+	# @return [void]
+	def refuse_other_sites
+		fetch_site = request.get_header('HTTP_SEC_FETCH_SITE')
+		if !fetch_site.nil? then
+			refuse(:forbidden) unless ['same-origin', 'none'].include?(fetch_site)
+			return
+		end
+		origin = request.get_header('HTTP_ORIGIN')
+		return if origin.nil?
+		match = %r{\Ahttps?://([^/]+)\z}i.match(origin)
+		host = request.get_header('HTTP_HOST')
+		refuse(:forbidden) unless match && host && match[1].casecmp?(host)
+	end
+
 	# Answers with an error status and no callbacks.
+	# @param status [Symbol] the HTTP status to return
+	# @return [void]
 	def refuse(status)
 		render :json => { :auth => "", :callbacks => {} }, :status => status
 	end

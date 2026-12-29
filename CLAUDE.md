@@ -2,7 +2,7 @@
 
 ## Overview
 
-ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, `reversiPlay`, or `undo`. Settings that the game does not support get a 400, and a command for a game the browser no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, `LastMove`, `Moves`, and `GameResult` calls as callbacks.
+ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, `reversiPlay`, or `undo`. Settings that the game does not support get a 400, and a command for a game the browser no longer has gets a 409. Commands from other sites get a 403, checked with `Sec-Fetch-Site` or, when absent, by comparing `Origin` with `Host`. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, `LastMove`, `Moves`, and `GameResult` calls as callbacks.
 
 There is no database and no session. `ReversiSave` writes the game, also a finished one, as settings and moves into the cookie `reversi-game`, and replays the moves on every request, so games survive a restart or a deploy. The cookie is not signed, because the server makes a new secret at each start: treat it as hostile input. Its first field is a format number. Changing the fields needs a new number, and code that keeps reading the one before it.
 
@@ -49,7 +49,7 @@ Coverage is line coverage. Every file in `app/models` needs 80%. Do not lower th
 
 CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Tests compare values with `assert_equal`.
 
-`test/models/golden_game_test.rb` replays full games and compares them with a recording. The games of the levels weak and normal and of two players were recorded on Ruby 2.6, the others with the search. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
+`test/models/golden_game_test.rb` replays full games and compares them with a recording. The games of the level weak and of two players were recorded on Ruby 2.6, those of normal after the fix of `checkEdge`, and the others with the search. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
 
 ## File care
 
@@ -59,7 +59,7 @@ The agent safety hooks listed in `.claude/hooks/shared-hooks.manifest` are copie
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
-Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. The root one installs the gems in the full image and runs the server from the slim one, without compilers and not as root; a gem that needs a system library at run time needs it there too. Both services deploy only when a pushed commit changes a file that the site uses. Their build filters list `Dockerfile`, `.dockerignore`, `Gemfile`, `Gemfile.lock`, `entrypoint.sh`, `config.ru`, `Rakefile`, `app/**`, `bin/**`, `config/**`, and `public/**`. When the image needs another file, add it on both services, or a change to it is not deployed and nothing reports it. `render services update <service ID> --confirm --build-filter-path <path> ...` replaces the list, so give all of it.
+Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. The root one installs the gems in the full image and runs the server from the slim one, without compilers and not as root; a gem that needs a system library at run time needs it there too. Both services deploy only when a pushed commit changes a file that the site uses. Their build filters list `Dockerfile`, `.dockerignore`, `Gemfile`, `Gemfile.lock`, `entrypoint.sh`, `config.ru`, `Rakefile`, `app/**`, `bin/**`, `config/**`, and `public/**`. When the image needs another file, add it on both services, or a change to it is not deployed and nothing reports it. `render services update <service ID> --confirm` replaces the list, and removes it when the command does not name it, also when only another setting should change. So always pass `--health-check-path /up` and every `--build-filter-path` together, and compare the settings of the service before and after.
 
 After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
 
@@ -73,7 +73,7 @@ Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image, and G
 - Merges or pushes to `develop` automatically deploy `reversiruby-dev`; pushes to `master` automatically deploy production `reversiruby`. Neither deploys when no file in its build filter changes.
 - Pushing to `master` creates a tag and GitHub Release through `.github/workflows/release-tag.yml`.
 - Pushes and pull request merges require the user's explicit instruction in the current session.
-- Both branches require the CI and CodeQL checks. A required check that never runs blocks every merge, so change the branch protection when a job gets another name or goes away. GitHub holds back the checks of a Shared Page Update pull request until a person approves them on its page.
+- Both branches require the CI and CodeQL checks. `develop` also requires `Build API Docs`; do not add it to `master`, where it does not run on pull requests. A required check that never runs blocks every merge, so change the branch protection when a job gets another name or goes away. GitHub holds back the checks of a Shared Page Update pull request until a person approves them on its page.
 - Use Conventional Commits: `<type>[optional scope]: <description>`.
 
 ## Skill routing

@@ -2491,7 +2491,7 @@
     "black": 28,
     "white": 7,
     "game_end": 1,
-    "callback_sha256": "3f16f6bdbaf3993515d85a4ed098d467dc0c3bb8ff1cb6ab85953f7af1c8d73c",
+    "callback_sha256": "a24fbd30a49a197015814fb6ddaeb95a655cb76bb1083268a8afd9d7d64994da",
     "first_callbacks": [
       {
         "func": "DrawSingle",
@@ -2625,7 +2625,7 @@
     "black": 28,
     "white": 7,
     "game_end": 1,
-    "callback_sha256": "c9a9867d4e6fe310559781e90847efd035fa56661eb672f653b2c86defb13cd4",
+    "callback_sha256": "649231a150ad557fe5c638b6b23b009f382bfeae7c32f613aa118b6f7a7872d2",
     "first_callbacks": [
       {
         "func": "DrawSingle",

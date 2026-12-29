@@ -70,7 +70,7 @@ import sys
 
 source = pathlib.Path(sys.argv[1]).read_bytes()
 old = b"        Reversi.start('#reversi');"
-new = b"        Reversi.start('#reversi', { storage: 'ruby', dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'] });"
+new = b"        Reversi.start('#reversi', { storage: 'ruby', dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] });"
 lines = source.splitlines(keepends=True)
 matches = [i for i, line in enumerate(lines) if line.removesuffix(b"\n").removesuffix(b"\r") == old]
 if len(matches) != 1:
