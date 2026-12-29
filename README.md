@@ -53,7 +53,7 @@ Ruby 4.0 と Rails 8.1 で動いています。
 | `app/models/` | リバーシのルール、CPU、対局の進行、設定 |
 | `app/controllers/front_controller_controller.rb` | リクエストの解釈と、描画の指示の作成 |
 | `public/` | 画面（HTML、CSS、jQuery）。[reversigo](https://github.com/yuta-yoshinaga/reversigo) と共通で、直すときは reversigo 側を直します |
-| `test/` | テスト。71 局分の記録と照らし合わせ、対局の動作が変わっていないことも確かめます |
+| `test/` | テスト。記録した対局と照らし合わせ、対局の動作が変わっていないことも確かめます |
 | `scripts/` | 開発用のコマンド |
 
 ## ほかの言語の版
