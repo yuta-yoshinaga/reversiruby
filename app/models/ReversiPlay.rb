@@ -147,11 +147,9 @@ class ReversiPlay
 			end
 		end
 		if (pass == 1) then
-			if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then							# // CPU対戦
-				if (@mSetting.mAssist == @reversiConst.DEF_ASSIST_ON) then
-					# // *** メッセージ送信 *** //
-					self.execMessage(@reversiConst.LC_MSG_DRAW_INFO_ALL, nil)
-				end
+			if (@mSetting.mAssist == @reversiConst.DEF_ASSIST_ON) then
+				# // *** メッセージ送信 *** //
+				self.execMessage(@reversiConst.LC_MSG_DRAW_INFO_ALL, nil)
 			end
 		end
 		if (update == 1) then
