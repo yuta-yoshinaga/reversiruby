@@ -44,6 +44,9 @@ class FrontControllerController < ApplicationController
 			rvPlay.reversiPlay(params[:y].to_i, params[:x].to_i)
 		elsif func == "undo" then
 			rvPlay.undo()
+		elsif func == "resume" then
+			rvPlay.changeSetting(setting)
+			rvPlay.redraw()
 		else
 			rvPlay.redraw()
 		end

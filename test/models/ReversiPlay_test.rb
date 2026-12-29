@@ -258,9 +258,52 @@ class ReversiPlayTest < ActiveSupport::TestCase
     game = ReversiPlay.new
     game.reset
     assert_equal true, game.canContinue?(ReversiSetting.from_json('{"mBorderColor":"#123456","mMasuCntMenu":1}'))
-    { mMode: 1, mType: 0, mPlayer: 2, mAssist: 0, mGameSpd: 0, mEndAnim: 0, mMasuCnt: 6 }.each do |name, value|
+    { mMode: 1, mType: 0, mPlayer: 2, mMasuCnt: 6 }.each do |name, value|
       assert_equal false, game.canContinue?(ReversiSetting.from_json({ name => value }.to_json)), name
     end
+    { mAssist: 0, mGameSpd: 0, mEndAnim: 0 }.each do |name, value|
+      assert_equal true, game.canContinue?(ReversiSetting.from_json({ name => value }.to_json)), name
+    end
+  end
+
+  test 'reset chooses the end draw interval for each speed and board size' do
+    expected = { 6 => [27, 83, 166], 8 => [15, 46, 93], 16 => [3, 11, 23] }
+    expected.each do |size, intervals|
+      intervals.each_with_index do |interval, speed|
+        game = ReversiPlay.new
+        game.mSetting.mMasuCnt = size
+        game.mSetting.mGameSpd = speed
+        game.reset
+        assert_equal interval, game.mSetting.mEndDrawInterVal, "size #{size}, speed #{speed}"
+      end
+    end
+  end
+
+  test 'changing settings during a game updates the end animation wait' do
+    srand(5)
+    game = new_game(mMode: 1, mEndAnim: 1)
+    game.reversiPlay(2, 4)
+    setting = ReversiSetting.new
+    setting.mMode = 1
+    setting.mMasuCnt = 6
+    setting.mGameSpd = 2
+    setting.mEndAnim = 1
+    setting.mEndInterVal = 77
+    before = [game.moves, game.mCurColor, game.mUndone, game.mReversi.mMasuSts.map(&:dup)]
+    game.changeSetting(setting)
+    assert_equal 166, setting.mEndDrawInterVal
+    assert_equal before, [game.moves, game.mCurColor, game.mUndone, game.mReversi.mMasuSts]
+    until game.mGameEndSts == 1
+      count = game.mReversi.getPointCnt(game.mCurColor)
+      if count > 0
+        play_legal(game)
+      else
+        game.reversiPlay(0, 0)
+      end
+    end
+    waits = game.mDelegate.of(:Wait).map { |event| event[1] }
+    assert_includes waits, 77
+    assert_includes waits, 166
   end
 
   def new_game(values)

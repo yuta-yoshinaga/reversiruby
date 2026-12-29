@@ -325,10 +325,18 @@ class ReversiPlay
 	end
 
 
-	# Whether the game is unfinished and is played with these settings.
+	# Whether the game is unfinished and can go on with these settings.
 	def canContinue?(setting)
 		@mGameEndSts == 0 &&
-			[:mMode, :mType, :mPlayer, :mAssist, :mGameSpd, :mEndAnim, :mMasuCnt].all? { |name| @mSetting.public_send(name) == setting.public_send(name) }
+			[:mMode, :mType, :mPlayer, :mMasuCnt].all? { |name| @mSetting.public_send(name) == setting.public_send(name) }
+	end
+
+	# Goes on with other settings, for which canContinue? is true.
+	# @param setting [ReversiSetting] the new settings
+	# @return [void]
+	def changeSetting(setting)
+		@mSetting = setting
+		self.applyGameSpd()
 	end
 
 	# Draws the whole board, and the result of an ended game, without changing the game.
@@ -449,13 +457,18 @@ class ReversiPlay
 		if (@mSetting.mGameSpd == @reversiConst.DEF_GAME_SPD_FAST) then
 			@mSetting.mPlayDrawInterVal = @reversiConst.DEF_GAME_SPD_FAST_VAL					# // 描画のインターバル(msec)
 			@mSetting.mPlayCpuInterVal = @reversiConst.DEF_GAME_SPD_FAST_VAL2					# // CPU対戦時のインターバル(msec)
+			endTime = @reversiConst.DEF_GAME_SPD_FAST_END
 		elsif (@mSetting.mGameSpd == @reversiConst.DEF_GAME_SPD_MID) then
 			@mSetting.mPlayDrawInterVal = @reversiConst.DEF_GAME_SPD_MID_VAL					# // 描画のインターバル(msec)
 			@mSetting.mPlayCpuInterVal = @reversiConst.DEF_GAME_SPD_MID_VAL2					# // CPU対戦時のインターバル(msec)
+			endTime = @reversiConst.DEF_GAME_SPD_MID_END
 		else
 			@mSetting.mPlayDrawInterVal = @reversiConst.DEF_GAME_SPD_SLOW_VAL					# // 描画のインターバル(msec)
 			@mSetting.mPlayCpuInterVal = @reversiConst.DEF_GAME_SPD_SLOW_VAL2					# // CPU対戦時のインターバル(msec)
+			endTime = @reversiConst.DEF_GAME_SPD_SLOW_END
 		end
+		# At most one step for each square, so that a large board does not take longer.
+		@mSetting.mEndDrawInterVal = endTime / (@mSetting.mMasuCnt * @mSetting.mMasuCnt)
 	end
 
 	# リセット処理

@@ -74,11 +74,13 @@ class ReversiSaveTest < ActiveSupport::TestCase
     end
   end
 
-  GAME = '1.1.0.1.1.0.0.8.100.500.0.2425'.freeze
+  GAME = '1.1.0.1.1.0.0.8.15.500.0.2425'.freeze
 
   test 'the format of a saved game does not change' do
     game = ReversiSave.load(GAME)
     assert_equal GAME, ReversiSave.dump(game)
+    # Older versions saved the interval that the page sent.
+    assert_equal GAME, ReversiSave.dump(ReversiSave.load(GAME.sub('.15.', '.100.')))
     assert_equal [[1, 2, 4], [2, 2, 5]], game.moves
     assert_equal 1, ReversiSave.load('1.1.0.1.1.0.0.8.100.500.1.').mUndone
   end
