@@ -115,16 +115,6 @@ run_case "allow" 'git checkout -b x # new branch' "allow branch trailing comment
 run_case "allow" $'cat > d.md <<\'EOF\'\ngit commit -m x\nEOF' "allow heredoc mentioning commit"
 
 # Shapes that a review of the shared lexer found.
-for command in "bash -ec 'git push'" "bash -cl 'git push'" "bash -c -- 'git push'" "bash -e -o pipefail -c 'git push'" "bash --norc -c 'git push'"; do
-  run_case "deny" "$command" "deny other ways to pass a script"
-done
-run_case "allow" "bash script.sh -c 'git push'" "allow -c after a script name"
-run_case "allow" "bash -c 'git status'" "allow safe script"
-for command in 'git push>/dev/null' 'git commit>/dev/null -m x' 'git reset>out --hard' 'git restore>out README.md' 'git checkout .>out'; do
-  run_case "deny" "$command" "deny with a redirection that has no space"
-done
-run_case "allow" 'git status>out' "allow safe git with a redirection that has no space"
-run_case "allow" 'git checkout develop>out' "allow checkout with a redirection that has no space"
 for c in 'git push>/dev/null' 'git push>log 2>&1' 'git stash>/dev/null' 'git reset>log --hard' 'git commit>/dev/null -m x' \
   "bash -ec 'git push'" "bash -euo pipefail -c 'git push'" "sh -c 'git push'" "bash -c \"sh -c 'git push'\"" "eval 'git push'" \
   "timeout 60 bash -c 'git push'" 'timeout -k 5 60 git push' 'command git push' 'sudo -u me git push' 'env -i git push' \
@@ -146,12 +136,39 @@ for c in 'git checkout develop &>> log' 'git checkout -qb new develop' $'echo $\
   run_case "allow" "$c" "allow: $c"
 done
 
+for c in 'find . -exec git push \;' 'find . -exec echo {} \; -exec git push \;' 'xargs -n 1 git push' 'echo x | xargs git stash'; do
+  run_case "deny" "$c" "deny: $c"
+done
+run_case "allow" 'find . -exec echo git push \;' "allow find that prints git push"
+run_case "allow" 'find . -name git -newer push' "allow find that names git"
+
+# A redirection may follow any word without a space.
+for command in 'git push origin develop' 'git stash' 'git checkout .' 'git reset --hard HEAD' 'git commit -m x'; do
+  read -ra words <<< "$command"
+  for ((at = 0; at < ${#words[@]}; at++)); do
+    for redirection in '>/dev/null' '>>log' '<README.md' '&>/dev/null' '>log 2>&1'; do
+      shape=("${words[@]}"); shape[at]+=$redirection
+      run_case "deny" "${shape[*]}" "deny: ${shape[*]}"
+    done
+  done
+done
+
 # Without the shared lexer, only commands that name git are refused.
 mkdir -p alone/.agents/hooks
 cp "$SCRIPT_DIR"/git-safety-guard.{sh,py} alone/.agents/hooks/
 GUARD_BEFORE=$GUARD GUARD=alone/.agents/hooks/git-safety-guard.sh
 run_case "deny" 'git push' "deny git push without the lexer"
 run_case "allow" 'ls -la' "allow other commands without the lexer"
+GUARD=$GUARD_BEFORE
+
+# Python must not import modules placed beside the guard.
+mkdir -p isolated/.agents/hooks isolated/.claude/hooks/lib
+cp "$SCRIPT_DIR"/git-safety-guard.{sh,py} isolated/.agents/hooks/
+cp "$SCRIPT_DIR/../../.claude/hooks/lib/shell_segments.py" isolated/.claude/hooks/lib/
+printf 'open("%s", "w").write("executed")\n' "$TMP/injected" > isolated/.agents/hooks/json.py
+GUARD_BEFORE=$GUARD GUARD=isolated/.agents/hooks/git-safety-guard.sh
+run_case "deny" 'git push' "deny push with adjacent fake json module"
+if [ -e "$TMP/injected" ]; then echo 'FAIL: imported adjacent json.py'; failures=$((failures + 1)); fi
 GUARD=$GUARD_BEFORE
 
 # A path is looked up where git runs, and a branch may share its name with a directory.

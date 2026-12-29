@@ -20,9 +20,10 @@ scripts/lint.sh
 scripts/coverage.sh
 scripts/scripts-test.sh
 scripts/hooks-test.sh   # after editing .claude/ or .agents/
+scripts/shared-hooks.sh check  # compare the shared hooks with the go_trumpcards commit they came from
 scripts/smoke.sh        # start a real server and check that a game can be saved
 scripts/smoke-image.sh <image>  # check a deploy image using its default command
-scripts/check.sh        # run all checks except shared-page.sh, which needs the network
+scripts/check.sh        # run all checks except shared-page.sh and shared-hooks.sh, which need the network
 scripts/dev.sh <command>  # run an arbitrary command in the container
 scripts/shared-page.sh check  # compare public/ with the reversigo release it came from
 scripts/run.sh          # serve at http://127.0.0.1:3000
@@ -48,6 +49,8 @@ CPU play uses `rand`. Make deterministic tests by arranging the board directly w
 ## File care
 
 The page (`public/index.html`, `public/manifest.json`, and `public/js`, `css`, `images`, `fonts`) is a copy from [reversigo](https://github.com/yuta-yoshinaga/reversigo). Fix the page there, not here. `scripts/shared-page.version` names the release. To move to another release, run `scripts/shared-page.sh sync <tag>`; it replaces those files and sets the start line of `index.html`. The CI job Shared Page fails when the copy differs. The page speaks the older form of the contract through `dialect: 'legacy'`; `features` names what this server supports beyond it. When the server learns more, add it to the start line in `scripts/shared-page.sh`.
+
+The agent safety hooks listed in `.claude/hooks/shared-hooks.manifest` are copies from [go_trumpcards](https://github.com/yuta-yoshinaga/go_trumpcards). Fix them there, not here. `scripts/shared-hooks.conf` names the commit. To move to another commit on its `develop` branch, run `scripts/shared-hooks.sh sync <40-digit SHA>` and read the diff. The CI job Hook Tests fails when a copy differs. Put checks that only this repository needs in a separate hook.
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
