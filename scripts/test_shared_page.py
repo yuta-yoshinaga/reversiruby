@@ -7,7 +7,7 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("shared-page.sh")
 START = b"        Reversi.start('#reversi');"
-EXPECTED_START = b"        Reversi.start('#reversi', { storage: 'ruby', dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'] });"
+EXPECTED_START = b"        Reversi.start('#reversi', { storage: 'ruby', dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] });"
 
 
 class SharedPageTests(unittest.TestCase):
@@ -121,7 +121,7 @@ class SharedPageTests(unittest.TestCase):
         self.sync()
         index = self.root / "public" / "index.html"
         good = index.read_bytes()
-        for old, new in ((b"<html>", b"<body>"), (b", features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3']", b""), (b"</html>", b"</html>\n")):
+        for old, new in ((b"<html>", b"<body>"), (b", features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3']", b""), (b"</html>", b"</html>\n")):
             with self.subTest(old=old):
                 self.assertEqual(good.count(old), 1)
                 index.write_bytes(good.replace(old, new))

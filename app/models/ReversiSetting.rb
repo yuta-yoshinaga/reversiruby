@@ -89,7 +89,7 @@ class ReversiSetting
 		@mMasuCnt = @reversiConst.DEF_MASU_CNT_8_VAL							# // マスの数
 		@mPlayCpuInterVal = @reversiConst.DEF_GAME_SPD_MID_VAL2					# // CPU対戦時のインターバル(msec)
 		@mPlayDrawInterVal = @reversiConst.DEF_GAME_SPD_MID_VAL					# // 描画のインターバル(msec)
-		@mEndDrawInterVal = 100													# // 終了アニメーション描画のインターバル(msec)
+		@mEndDrawInterVal = @reversiConst.DEF_GAME_SPD_MID_END / (@reversiConst.DEF_MASU_CNT_8_VAL * @reversiConst.DEF_MASU_CNT_8_VAL)	# // 終了アニメーション描画のインターバル(msec)
 		@mEndInterVal = 500														# // 終了アニメーションのインターバル(msec)
 		@mPlayerColor1 = "#000000"												# // プレイヤー1の色
 		@mPlayerColor2 = "#FFFFFF"												# // プレイヤー2の色

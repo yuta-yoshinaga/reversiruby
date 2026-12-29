@@ -2,9 +2,9 @@ require 'test_helper'
 require 'json'
 
 class FrontControllerControllerTest < ActionDispatch::IntegrationTest
-  def setting(mode: 1, player: 1, size: 8, assist: 1)
+  def setting(mode: 1, player: 1, size: 8, assist: 1, game_spd: 0, type: 0)
     {
-      mMode: mode, mType: 0, mPlayer: player, mAssist: assist, mGameSpd: 0,
+      mMode: mode, mType: type, mPlayer: player, mAssist: assist, mGameSpd: game_spd,
       mEndAnim: 0, mMasuCntMenu: size, mMasuCnt: size,
       mPlayCpuInterVal: 0, mPlayDrawInterVal: 0, mEndDrawInterVal: 0, mEndInterVal: 0,
       mPlayerColor1: '#000000', mPlayerColor2: '#FFFFFF',
@@ -28,7 +28,14 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     squares.reject { |_, colour| colour == 0 }
   end
 
+  # The squares that are marked as legal after the last draw.
+  def marks(json)
+    draws = callback_list(json).select { |call| call['func'] == 'DrawSingle' }
+    draws.to_h { |call| [call.values_at('param1', 'param2'), call['param4']] }.select { |_, mark| mark > 0 }.keys
+  end
+
   OPENING = { [3, 3] => 1, [3, 4] => 2, [4, 3] => 2, [4, 4] => 1 }.freeze
+  OPENING_6 = { [2, 2] => 1, [2, 3] => 2, [3, 2] => 2, [3, 3] => 1 }.freeze
 
   test 'setSetting and reset draw the opening board' do
     json = request_func('setSetting', para: setting)
@@ -206,10 +213,64 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal played, board(resumed)
     assert_equal [[2, 5]], last_moves(resumed)
     # The page offers the legal squares of the color to move.
-    marks = callback_list(resumed).select { |call| call['func'] == 'DrawSingle' && call['param4'] > 0 }
-    assert_not_empty marks
+    assert_not_empty marks(resumed)
 
-    assert_equal OPENING, board(request_func('resume', para: setting(assist: 0)))
+    assisted_off = request_func('resume', para: setting(assist: 0))
+    assert_equal played, board(assisted_off)
+    assert_equal [[2, 5]], last_moves(assisted_off)
+    assert_empty marks(assisted_off)
+    # The updated setting is saved with the game and used by the next redraw.
+    assert_empty marks(request_func('redraw'))
+  end
+
+  test 'resume keeps the used undo state when settings change' do
+    srand(5)
+    request_func('setSetting', para: setting(mode: 0))
+    request_func('reversiPlay', y: 2, x: 4)
+    request_func('undo')
+    resumed = request_func('resume', para: setting(mode: 0, game_spd: 1))
+    assert_equal OPENING, board(resumed)
+    left = callback_list(resumed).find { |call| call['func'] == 'Moves' }
+    assert_equal ['', nil], left.values_at('param1', 'param2')
+    result = nil
+    100.times do
+      current = request_func('redraw')
+      legal = callback_list(current).find { |call| call['func'] == 'DrawSingle' && call['param4'] > 0 }
+      current = request_func('reversiPlay', y: legal['param1'], x: legal['param2']) if legal
+      result = callback_list(current).find { |call| call['func'] == 'GameResult' }
+      break if result
+      request_func('reversiPlay', y: 0, x: 0) unless legal
+    end
+    assert_not_nil result
+    assert_equal 0, result['param2']
+  end
+
+  test 'resume starts a new game when a play setting changes' do
+    [{ mode: 0 }, { player: 2 }, { size: 6 }, { type: 1 }].each do |changed|
+      request_func('setSetting', para: setting)
+      request_func('reversiPlay', y: 2, x: 4)
+      resumed = request_func('resume', para: setting(**changed))
+      expected = changed.key?(:size) ? OPENING_6 : OPENING
+      assert_equal expected, board(resumed), changed.inspect
+      assert_equal [[-1, -1]], last_moves(resumed), changed.inspect
+    end
+  end
+
+  test 'resume after the game ends starts a new game' do
+    request_func('setSetting', para: setting(size: 6))
+    ended = false
+    50.times do
+      legal = callback_list(request_func('redraw')).select { |call| call['func'] == 'DrawSingle' && call['param4'] > 0 }
+      if legal.empty?
+        ended = true
+        break
+      end
+      request_func('reversiPlay', y: legal.first['param1'], x: legal.first['param2'])
+    end
+    assert ended
+    resumed = request_func('resume', para: setting(size: 6))
+    assert_equal OPENING_6, board(resumed)
+    assert_equal [[-1, -1]], last_moves(resumed)
   end
 
   test 'resume does not repeat the first move of the CPU' do

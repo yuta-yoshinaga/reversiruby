@@ -5,7 +5,7 @@ class ReversiSettingTest < ActiveSupport::TestCase
     setting = ReversiSetting.new
     setting.instance_variables.grep(/@m/).each { |name| setting.instance_variable_set(name, -1) }
     setting.reset
-    assert_equal [0, 2, 1, 1, 1, 1, 8, 8, 500, 50, 100, 500, '#000000', '#FFFFFF', '#00FF00', '#000000'],
+    assert_equal [0, 2, 1, 1, 1, 1, 8, 8, 500, 50, 46, 500, '#000000', '#FFFFFF', '#00FF00', '#000000'],
       [setting.mMode, setting.mType, setting.mPlayer, setting.mAssist, setting.mGameSpd, setting.mEndAnim, setting.mMasuCntMenu, setting.mMasuCnt,
        setting.mPlayCpuInterVal, setting.mPlayDrawInterVal, setting.mEndDrawInterVal, setting.mEndInterVal, setting.mPlayerColor1, setting.mPlayerColor2,
        setting.mBackGroundColor, setting.mBorderColor]
