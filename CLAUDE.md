@@ -2,7 +2,7 @@
 
 ## Overview
 
-ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `reset`, or `reversiPlay`. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, and `Wait` calls as callbacks.
+ReversiRuby is a small Rails 8.1 web app for Reversi. Rails serves `public/index.html` at `/`. `POST /FrontController` is handled by `app/controllers/front_controller_controller.rb`; `func` may be `setSetting`, `resume`, `reset`, `redraw`, or `reversiPlay`. Settings that the game does not support get a 400, and a command for a game the server no longer has gets a 409. The response contains JSON callbacks for the browser. The controller is the `ReversiPlay` delegate and collects `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait`, and `LastMove` calls as callbacks.
 
 The controller stores `ReversiPlay` as Marshal data encoded with Base64 in the session. `activerecord-session_store` stores sessions in the `sessions` table. `Marshal.load` restores session data; never pass user input to it. Changing model instance variables can make saved sessions incompatible.
 
@@ -48,7 +48,7 @@ CPU play uses `rand`. Make deterministic tests by arranging the board directly w
 
 ## File care
 
-The page (`public/index.html`, `public/manifest.json`, and `public/js`, `css`, `images`, `fonts`) is a copy from [reversigo](https://github.com/yuta-yoshinaga/reversigo). Fix the page there, not here. `scripts/shared-page.version` names the release. To move to another release, run `scripts/shared-page.sh sync <tag>`; it replaces those files and sets the start line of `index.html`. The CI job Shared Page fails when the copy differs. The page speaks the older form of the contract through `dialect: 'legacy'`; keep `features: []`, because this server does not know the newer commands.
+The page (`public/index.html`, `public/manifest.json`, and `public/js`, `css`, `images`, `fonts`) is a copy from [reversigo](https://github.com/yuta-yoshinaga/reversigo). Fix the page there, not here. `scripts/shared-page.version` names the release. To move to another release, run `scripts/shared-page.sh sync <tag>`; it replaces those files and sets the start line of `index.html`. The CI job Shared Page fails when the copy differs. The page speaks the older form of the contract through `dialect: 'legacy'`; `features` names what this server supports beyond it. When the server learns more, add it to the start line in `scripts/shared-page.sh`.
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 

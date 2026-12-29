@@ -94,6 +94,7 @@ class ReversiPlay
 					self.execMessage(@reversiConst.LC_MSG_ERASE_INFO_ALL, nil)
 				end
 				self.sendDrawMsg(y, x)														# // 描画
+				self.sendLastMove()
 				self.drawUpdate(@reversiConst.DEF_ASSIST_OFF)								# // その他コマ描画
 				if (@mReversi.getGameEndSts() == 0) then
 					if (tmpCol == @reversiConst.REVERSI_STS_BLACK) then
@@ -212,37 +213,7 @@ class ReversiPlay
 			waitTime = self.gameEndAnimExec()					# // 終了アニメ実行
 			@mPlayLock = 1
 			self.WaitLocal(waitTime)
-			# // *** ゲーム終了メッセージ *** //
-			blk = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_BLACK)
-			whi = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_WHITE)
-			tmpMsg1 = "プレイヤー1 = " + blk.to_s + " プレイヤー2 = " + whi.to_s
-			if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then
-				if (whi == blk) then
-					tmpMsg2 = "引き分けです。"
-				elsif (whi < blk) then
-					if (@mCurColor == @reversiConst.REVERSI_STS_BLACK) then
-						tmpMsg2 = "あなたの勝ちです。"
-					else
-						tmpMsg2 = "あなたの負けです。"
-					end
-				else
-					if (@mCurColor == @reversiConst.REVERSI_STS_WHITE) then
-						tmpMsg2 = "あなたの勝ちです。"
-					else
-						tmpMsg2 = "あなたの負けです。"
-					end
-				end
-			else
-				if (whi == blk) then
-					tmpMsg2 = "引き分けです。"
-				elsif (whi < blk) then
-					tmpMsg2 = "プレイヤー1の勝ちです。"
-				else
-					tmpMsg2 = "プレイヤー2の勝ちです。"
-				end
-			end
-			msgStr = tmpMsg1 + tmpMsg2
-			self.ViewMsgDlgLocal("ゲーム終了", msgStr)
+			self.sendResult()
 			if (@mSetting.mEndAnim == @reversiConst.DEF_END_ANIM_ON) then
 				# // *** メッセージ送信 *** //
 				self.execMessage(@reversiConst.LC_MSG_CUR_COL, nil)
@@ -528,6 +499,7 @@ class ReversiPlay
 							@mReversi.AnalysisReversi(@mPassEnaB, @mPassEnaW)
 						end
 						self.sendDrawMsg(setY, setX)								# // 描画
+						self.sendLastMove()
 						update = 1
 					end
 				end
@@ -596,12 +568,60 @@ class ReversiPlay
 			# // *** メッセージ送信 *** //
 			self.execMessage(@reversiConst.LC_MSG_ERASE_INFO_ALL, nil)
 		end
+		self.sendLastMove()
 		# // *** メッセージ送信 *** //
 		self.execMessage(@reversiConst.LC_MSG_CUR_COL, nil)
 		# // *** メッセージ送信 *** //
 		self.execMessage(@reversiConst.LC_MSG_CUR_STS, nil)
 	end
 
+
+	# Whether the game is unfinished and is played with these settings.
+	def canContinue?(setting)
+		@mGameEndSts == 0 &&
+			[:mMode, :mType, :mPlayer, :mAssist, :mGameSpd, :mEndAnim, :mMasuCnt].all? { |name| @mSetting.public_send(name) == setting.public_send(name) }
+	end
+
+	# Draws the whole board, and the result of an ended game, without changing the game.
+	def redraw()
+		if (@mGameEndSts == 0) then
+			self.drawUpdateForcibly(@mSetting.mAssist)
+		else
+			self.drawUpdateForcibly(@reversiConst.DEF_ASSIST_OFF)
+			self.sendResult()
+		end
+	end
+
+	# Sends the square of the last move. The end animation sorts the stones, so then there is none.
+	def sendLastMove()
+		y = -1
+		x = -1
+		sorted = (@mGameEndSts != 0 && @mSetting.mEndAnim == @reversiConst.DEF_END_ANIM_ON)
+		count = @mReversi.getHistoryCnt()
+		if (count > 0 && !sorted) then
+			point = @mReversi.getHistory(count - 1).point
+			y = point.y
+			x = point.x
+		end
+		@mDelegate.LastMove(y, x) if @mDelegate != nil
+	end
+
+	# Sends the message about the end of the game.
+	def sendResult()
+		blk = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_BLACK)
+		whi = @mReversi.getBetCnt(@reversiConst.REVERSI_STS_WHITE)
+		winner = (whi < blk) ? @reversiConst.REVERSI_STS_BLACK : @reversiConst.REVERSI_STS_WHITE
+		if (whi == blk) then
+			text = "引き分けです。"
+		elsif (@mSetting.mMode != @reversiConst.DEF_MODE_ONE) then
+			text = "プレイヤー" + winner.to_s + "の勝ちです。"
+		elsif (@mCurColor == winner) then
+			text = "あなたの勝ちです。"
+		else
+			text = "あなたの負けです。"
+		end
+		self.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk.to_s + " プレイヤー2 = " + whi.to_s + text)
+	end
 
 	# ////////////////////////////////////////////////////////////////////////////////
 	# ///	@brief			リセット処理
@@ -685,6 +705,7 @@ class ReversiPlay
 			end
 			# // *** メッセージ送信 *** //
 			self.execMessage(@reversiConst.LC_MSG_ERASE_ALL, nil)
+			self.sendLastMove()
 			# // *** マス描画 *** //
 			bCnt2 = 0
 			wCnt2 = 0

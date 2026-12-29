@@ -43,9 +43,12 @@ elif [[ "$args" == *"/FrontController"* && "$args" == *"broken"* ]]; then
   if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
     body='JSON::ParserError Rails.root'
   else
-    body="We're sorry, but something went wrong."
+    body='{"auth":"","callbacks":{}}'
   fi
-  status=500
+  status=${CURL_BAD_JSON_STATUS:-400}
+elif [[ "$args" == *"/up"* ]]; then
+  body='OK'
+  status=200
 elif [[ "$args" == -fsSI* ]]; then
   body='HTTP/1.1 200 OK'
   if [[ ${CURL_CACHE_HEADER:-present} == present ]]; then body+=$'\r\ncache-control: no-cache\r'; fi
@@ -67,6 +70,10 @@ elif [[ "$args" == *"/FrontController"* ]]; then
     else
       body='no move'
     fi
+  elif [[ "$args" == *"func=resume"* && ${CURL_RESUME:-success} == success ]]; then
+    body='[SUCCESS] {"func":"DrawSingle","param1":2,"param2":5,"param3":2,"param4":0}'
+  elif [[ "$args" == *"func=resume"* ]]; then
+    body='[SUCCESS] {"func":"DrawSingle","param1":2,"param2":5,"param3":0,"param4":0}'
   else
     body='[SUCCESS]'
   fi
@@ -167,6 +174,20 @@ if ! grep -q '^rm -f container-id$' "$DOCKER_CALLS"; then
 fi
 
 CURL_PLAY_RESPONSE=success "$root/scripts/smoke.sh" >/dev/null
+set +e
+CURL_RESUME=new-game "$root/scripts/smoke.sh" >"$tmp/resume.out" 2>&1
+resume_status=$?
+CURL_BAD_JSON_STATUS=500 "$root/scripts/smoke-image.sh" deploy-test >"$tmp/bad-json-status.out" 2>&1
+bad_json_status=$?
+set -e
+if [[ $resume_status -eq 0 ]] || ! grep -q 'param3' "$tmp/resume.out"; then
+  echo "smoke checks accepted a resume that started a new game" >&2
+  exit 1
+fi
+if [[ $bad_json_status -eq 0 ]] || ! grep -q 'unexpected 400 response (HTTP 500)' "$tmp/bad-json-status.out"; then
+  echo "smoke checks accepted a malformed setting response other than HTTP 400" >&2
+  exit 1
+fi
 
 : >"$DOCKER_CALLS"
 : >"$DOCKER_RUNS"
