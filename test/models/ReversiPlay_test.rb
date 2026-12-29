@@ -89,4 +89,55 @@ class ReversiPlayTest < ActiveSupport::TestCase
     assert res
   end
 
+  class Screen
+    attr_reader :marks, :messages
+
+    def initialize
+      @marks = {}
+      @messages = []
+    end
+
+    # The last drawing of a square decides what the player sees.
+    def DrawSingle(y, x, _sts, bk, text)
+      @marks[[y, x]] = [bk, text]
+    end
+
+    def ViewMsgDlg(title, _text)
+      @messages << title
+    end
+
+    def CurColMsg(_text) = nil
+    def CurStsMsg(_text) = nil
+    def Wait(_time) = nil
+
+    def marked
+      @marks.reject { |_, (bk, text)| bk == 0 && text.to_s == '0' }.keys.sort
+    end
+  end
+
+  # Player 1 has to pass after the last move, so player 2 goes on.
+  def two_player_pass(assist)
+    screen = Screen.new
+    @obj.mSetting.mMode = @reversiConst.DEF_MODE_TWO
+    @obj.mSetting.mMasuCnt = 6
+    @obj.mSetting.mAssist = assist
+    @obj.mDelegate = screen
+    @obj.reset
+    [[3, 1], [4, 3], [5, 4], [5, 3], [4, 4], [4, 5], [2, 4], [5, 5]].each { |y, x| @obj.reversiPlay(y, x) }
+    screen
+  end
+
+  test "marks the legal squares after a pass between two players" do
+    screen = two_player_pass(@reversiConst.DEF_ASSIST_ON)
+    assert_equal 1, screen.messages.length
+    assert_equal @reversiConst.REVERSI_STS_WHITE, @obj.mCurColor
+    assert_equal [[1, 1], [1, 3], [2, 1]], screen.marked
+  end
+
+  test "marks nothing after a pass without the assist" do
+    screen = two_player_pass(@reversiConst.DEF_ASSIST_OFF)
+    assert_equal 1, screen.messages.length
+    assert_equal [], screen.marked
+  end
+
 end
