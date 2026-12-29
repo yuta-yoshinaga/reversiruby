@@ -107,7 +107,7 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     request_func('setSetting', para: setting)
     before = board(request_func('reversiPlay', y: 2, x: 4))
     bad = [nil, '', '{broken', '[]', 'null', '"x"', { a: 1 }] +
-          [{ mMasuCnt: 21 }, { mMasuCnt: 5 }, { mMasuCnt: -1 }, { mMode: 2 }, { mType: 3 }, { mPlayer: 0 }, { mPlayer: '1x' },
+          [{ mMasuCnt: 21 }, { mMasuCnt: 5 }, { mMasuCnt: -1 }, { mMode: 2 }, { mType: 4 }, { mPlayer: 0 }, { mPlayer: '1x' },
            { mGameSpd: nil }, { mEndInterVal: 10_001 }, { mPlayerColor1: 'a' * 65 }, { mBorderColor: 1 }].map(&:to_json)
     %w[setSetting resume].each do |func|
       bad.each do |para|

@@ -32,7 +32,8 @@ scripts/run.sh          # serve at http://127.0.0.1:3000
 
 - `Reversi.rb` implements the board and rules. `ReversiBoard.rb` is a small, fast version of them for replaying moves; a test compares the two.
 - `ReversiPlay.rb` manages turns, undo, and CPU play. `ReversiSave.rb` turns a game into the cookie text and back.
-- `ReversiAnz.rb`, `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold analysis, constants, history, point, and settings logic.
+- `ReversiSearch.rb` looks ahead for the strong (`mType` 2) and the fairly strong (3) CPU. Its budget counts work, not time, and sets both the strength and the reply time; it relies on YJIT, which is on in production.
+- `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold constants, history, point, and settings logic.
 - Model filenames use CamelCase. Zeitwerk loads them, so each file name must match its class name exactly.
 - The app serves its page and assets directly from `public/`; there is no asset pipeline, and Action Mailer, Active Job, and Action Cable are not loaded. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` uses development.
 
@@ -42,7 +43,7 @@ Coverage is line coverage. Every file in `app/models` needs 80%. Do not lower th
 
 CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Existing tests often set `res = true` and later `assert res`, which does not check behavior. New tests should compare values with `assert_equal`.
 
-`test/models/golden_game_test.rb` replays 71 full games and compares them with a recording made on Ruby 2.6. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
+`test/models/golden_game_test.rb` replays full games and compares them with a recording. The games of the levels weak and normal and of two players were recorded on Ruby 2.6, the others with the search. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
 
 ## File care
 

@@ -24,9 +24,12 @@ class ReversiPlayTest < ActiveSupport::TestCase
   end
 
   test "reversiPlaySub" do
-    res = true
-    @obj.reversiPlaySub(1,@reversiConst.REVERSI_STS_WHITE)
-    assert res
+    [0, 1, 2, 3].each do |type|
+      game = new_game(mType: type)
+      game.mReversi.setMasuSts(1, 1, 3)
+      game.reversiPlaySub(1, 2)
+      assert_equal [1, 2], game.moves.map(&:first)
+    end
   end
 
   test "reversiPlayEnd" do
@@ -42,9 +45,11 @@ class ReversiPlayTest < ActiveSupport::TestCase
   end
 
   test "reversiPlayCpu" do
-    res = true
-    @obj.reversiPlayCpu(@reversiConst.REVERSI_STS_WHITE,1)
-    assert res
+    game = new_game({})
+    assert_equal 0, game.reversiPlayCpu(1, 0, 0)
+    assert_equal [], game.moves
+    assert_equal 1, game.reversiPlayCpu(1, 1, 0)
+    assert_equal [1], game.moves.map(&:first)
   end
 
   test "drawUpdate" do
@@ -301,5 +306,26 @@ class ReversiPlayTest < ActiveSupport::TestCase
       counted = game.mDelegate.of(:GameResult).map { |event| event.drop(2) }
       assert_equal [mode == 0 && !undo ? [1, 0] : [0, 0]], counted
     end
+  end
+
+  # Games of two CPU levels. The second one plays through a game of its own from the same position.
+  def wins(level, other, games)
+    games.times.sum do |seed|
+      srand(seed)
+      player = seed % 2 + 1
+      game = new_game(mMode: 0, mPlayer: player, mType: level, mAssist: 0)
+      helper = new_game(mMode: 0, mPlayer: 3 - player, mType: other, mAssist: 0)
+      until game.mGameEndSts == 1
+        helper.mReversi.restore(game.mReversi.mMasuSts.first(6).map { |row| row.first(6) }, [])
+        y, x = other == 1 ? helper.normalMove(player) : helper.searchMove(player, 0)
+        game.reversiPlay(y, x)
+      end
+      game.mReversi.getBetCnt(3 - player) <=> game.mReversi.getBetCnt(player)
+    end
+  end
+
+  test 'the levels differ in strength' do
+    assert_operator wins(3, 1, 20), :>=, 8
+    assert_operator wins(2, 3, 10), :>=, 6
   end
 end

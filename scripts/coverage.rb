@@ -4,6 +4,15 @@ module CoverageGate
   DEFAULT_MINIMUM = 80
   EXCEPTIONS = {}.freeze
 
+  # Each line reports only its first run, because counting every run makes the CPU search very slow.
+  def self.lines(results)
+    results.to_h do |path, result|
+      counts = Coverage.line_stub(path)
+      result.fetch(:oneshot_lines).each { |line| counts[line - 1] = 1 }
+      [path, counts]
+    end
+  end
+
   def self.evaluate(results, files, root: "/myapp/app", minimum: DEFAULT_MINIMUM, exceptions: EXCEPTIONS, test_status: 0)
     return [false, ["coverage results are empty"]] if results.nil? || results.empty?
 
@@ -47,12 +56,13 @@ module CoverageGate
 end
 
 if $PROGRAM_NAME != __FILE__ && ARGV.any? { |arg| arg == "test" || arg.end_with?("_test.rb") }
-  Coverage.start
+  Coverage.start(oneshot_lines: true)
   at_exit do
     test_status = $!.is_a?(SystemExit) ? $!.status : ($!.nil? ? 0 : 1)
     at_exit do
       files = Dir.glob("/myapp/app/**/*.rb")
-      ok, messages = CoverageGate.evaluate(Coverage.result, files, test_status: test_status)
+      results = CoverageGate.lines(Coverage.result.slice(*files))
+      ok, messages = CoverageGate.evaluate(results, files, test_status: test_status)
       messages.each { |message| warn message }
       exit 1 unless ok
     end
