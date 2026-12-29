@@ -2,15 +2,24 @@
 # class is too slow for. The stones are in one array with a border around them,
 # so that a line of stones always ends inside the array.
 class ReversiBoard
+	# An empty square.
 	NONE = 0
+	# A black stone. White is 2.
 	BLACK = 1
+	# The border around the board.
 	OUTSIDE = -1
 
-	attr_reader :size, :squares, :stones
+	# How many squares a side has.
+	attr_reader :size
+	# The places of all squares in the array.
+	attr_reader :squares
+	# The array with the stones and the border.
+	attr_reader :stones
 
 	# Colors are 1 and 2, as in ReversiConst.
 	def self.opponent(color) = 3 - color
 
+	# Sets up the opening.
 	def initialize(size)
 		@size = size
 		@stride = size + 2
@@ -23,6 +32,7 @@ class ReversiBoard
 		@stones[at(middle - 1, middle)] = @stones[at(middle, middle - 1)] = ReversiBoard.opponent(BLACK)
 	end
 
+	# A board with these stones, given as rows.
 	def self.from_rows(rows)
 		board = new(rows.size)
 		board.squares.zip(rows.flatten) { |square, stone| board.stones[square] = stone }
@@ -32,10 +42,13 @@ class ReversiBoard
 	# The place of a square in the array.
 	def at(y, x) = (y + 1) * @stride + x + 1
 
+	# The stone at a place, or NONE.
 	def stone(y, x) = @stones[at(y, x)]
 
+	# The stones as rows.
 	def rows = Array.new(@size) { |y| @stones[at(y, 0), @size] }
 
+	# Whether the color can place a stone on the square.
 	def legal?(square, color)
 		stones = @stones
 		return false if stones[square] != NONE
@@ -54,6 +67,7 @@ class ReversiBoard
 		false
 	end
 
+	# Whether the color has a legal move.
 	def can_move?(color) = @squares.any? { |square| legal?(square, color) }
 
 	# Places a stone and returns the squares it turned. An illegal move returns nil and changes nothing.

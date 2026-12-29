@@ -6,7 +6,7 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "docker is required" >&2
   exit 2
 fi
-files=("$root/docker/dev/Dockerfile" "$root/Gemfile" "$root/Gemfile.lock" "$root"/docker/dev/lint/*)
+files=("$root/docker/dev/Dockerfile" "$root/Gemfile" "$root/Gemfile.lock" "$root"/docker/dev/lint/* "$root"/docker/dev/yard/*)
 hash=$(cat "${files[@]}" | sha256sum | cut -c1-12)
 image="reversiruby-dev:$hash"
 

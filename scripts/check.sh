@@ -2,8 +2,8 @@
 set -uo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-names=(lint scripts-test hooks-test coverage smoke)
-commands=(lint.sh scripts-test.sh hooks-test.sh coverage.sh smoke.sh)
+names=(lint scripts-test hooks-test coverage api-docs smoke)
+commands=(lint.sh scripts-test.sh hooks-test.sh coverage.sh api-docs.sh smoke.sh)
 statuses=()
 for index in "${!names[@]}"; do
   name=${names[$index]}

@@ -1,19 +1,11 @@
-# ////////////////////////////////////////////////////////////////////////////////
-# ///	@file			ReversiPlay.rb
-# ///	@brief			リバーシプレイクラス実装ファイル
-# ///	@author			Yuta Yoshinaga
-# ///	@date			2018.04.01
-# ///	$Version:		$
-# ///	$Revision:		$
-# ///
-# /// Copyright (c) 2018 Yuta Yoshinaga. All Rights reserved.
-# ///
-# /// - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-# ///   著作権侵害にあたりますので、これを禁止します。
-# /// - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-# ///   当社は一切その責任を負いません。
-# ///
-# ////////////////////////////////////////////////////////////////////////////////
+# ReversiPlay.rb
+# リバーシプレイクラス実装ファイル
+# Author: Yuta Yoshinaga
+# Date: 2018.04.01
+#
+# Copyright (c) 2018 Yuta Yoshinaga.
+#
+# Released under the MIT License. See the LICENSE file for details.
 
 require_relative './Reversi.rb'
 require_relative './ReversiSetting.rb'
@@ -22,28 +14,18 @@ require_relative './ReversiConst.rb'
 require_relative './ReversiBoard.rb'
 require_relative './ReversiSearch.rb'
 
-# ////////////////////////////////////////////////////////////////////////////////
-# ///	@class		ReversiPlay
-# ///	@brief		リバーシプレイクラス
-# ///
-# ////////////////////////////////////////////////////////////////////////////////
+# リバーシプレイクラス
 class ReversiPlay
-	attr_accessor :mReversi									# //!< リバーシクラス
-	attr_accessor :mSetting									# //!< リバーシ設定クラス
-	attr_accessor :mCurColor								# //!< 現在の色
-	attr_accessor :mGameEndSts								# //!< ゲーム終了ステータス
-	attr_accessor :mPlayLock								# //!< プレイロック
-	attr_accessor :mDelegate								# //!< デリゲート
-	attr_accessor :mUndone									# //!< 待った使用済み
+	attr_accessor :mReversi									# リバーシクラス
+	attr_accessor :mSetting									# リバーシ設定クラス
+	attr_accessor :mCurColor								# 現在の色
+	attr_accessor :mGameEndSts								# ゲーム終了ステータス
+	attr_accessor :mPlayLock								# プレイロック
+	attr_accessor :mDelegate								# デリゲート
+	attr_accessor :mUndone									# 待った使用済み
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			コンストラクタ
-	# ///	@fn				initialize
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# コンストラクタ
+	# @return [void]
 	def initialize
 		@reversiConst	= ReversiConst.new()
 
@@ -56,16 +38,11 @@ class ReversiPlay
 		@mUndone		= 0
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リバーシプレイ
-	# ///	@fn				reversiPlay(y, x)
-	# ///	@param[in]		y			Y座標
-	# ///	@param[in]		x			X座標
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リバーシプレイ
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @return [void]
 	def reversiPlay(y, x)
 		update = 0
 		cpuEna = 0
@@ -156,16 +133,11 @@ class ReversiPlay
 		self.sendMoves()
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リバーシプレイサブ
-	# ///	@fn				reversiPlaySub(cpuEna, tmpCol)
-	# ///	@param[in]		cpuEna
-	# ///	@param[in]		tmpCol
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リバーシプレイサブ
+	#
+	# @param cpuEna 1 : CPUが打つ 0 : 打たない
+	# @param tmpCol CPUの色
+	# @return [void]
 	def reversiPlaySub(cpuEna, tmpCol)
 		ret = 0
 		turn = 0														# // この応答でのCPUの手数
@@ -191,14 +163,8 @@ class ReversiPlay
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リバーシプレイ終了
-	# ///	@fn				reversiPlayEnd()
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リバーシプレイ終了
+	# @return [void]
 	def reversiPlayEnd()
 		if (@mGameEndSts == 0) then
 			@mGameEndSts = 1
@@ -215,15 +181,10 @@ class ReversiPlay
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リバーシプレイパス
-	# ///	@fn				reversiPlayPass(color)
-	# ///	@param[in]		color		パス色
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リバーシプレイパス
+	#
+	# @param color パス色
+	# @return [void]
 	def reversiPlayPass(color)
 		# // *** パスメッセージ *** //
 		if (@mSetting.mMode == @reversiConst.DEF_MODE_ONE) then
@@ -241,16 +202,12 @@ class ReversiPlay
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リバーシプレイコンピューター
-	# ///	@fn				reversiPlayCpu(color, cpuEna, turn)
-	# ///	@param[in]		color		CPU色
-	# ///	@param[in]		cpuEna		CPU有効フラグ
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リバーシプレイコンピューター
+	#
+	# @param color CPU色
+	# @param cpuEna CPU有効フラグ
+	# @param turn この応答でのCPUの手数(0から)
+	# @return 1 : 打った 0 : 打っていない
 	def reversiPlayCpu(color, cpuEna, turn)
 		update = 0
 		setY = 0
@@ -318,15 +275,10 @@ class ReversiPlay
 		moves[squares.index(best[rand(best.size)])]
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			マス描画更新
-	# ///	@fn				drawUpdate(assist)
-	# ///	@param[in]		assist	アシスト設定
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# マス描画更新
+	#
+	# @param assist アシスト設定
+	# @return [void]
 	def drawUpdate(assist)
 		if (assist == @reversiConst.DEF_ASSIST_ON) then
 			for i in 0..(@mSetting.mMasuCnt - 1) do
@@ -350,15 +302,10 @@ class ReversiPlay
 		self.execMessage(@reversiConst.LC_MSG_CUR_STS, nil)
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			マス描画強制更新
-	# ///	@fn				drawUpdateForcibly(assist)
-	# ///	@param[in]		assist	アシスト設定
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# マス描画強制更新
+	#
+	# @param assist アシスト設定
+	# @return [void]
 	def drawUpdateForcibly(assist)
 		# // *** メッセージ送信 *** //
 		self.execMessage(@reversiConst.LC_MSG_DRAW_ALL, nil)
@@ -511,14 +458,8 @@ class ReversiPlay
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			リセット処理
-	# ///	@fn				reset()
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# リセット処理
+	# @return [void]
 	def reset()
 		@mUndone = 0
 		self.applyGameSpd()
@@ -551,14 +492,8 @@ class ReversiPlay
 		self.execMessage(@reversiConst.LC_MSG_DRAW_END, nil)
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			ゲーム終了アニメーション
-	# ///	@fn				gameEndAnimExec()
-	# ///	@return			ウェイト時間
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# ゲーム終了アニメーション
+	# @return ウェイト時間
 	def gameEndAnimExec()
 		bCnt = 0
 		wCnt = 0
@@ -614,16 +549,11 @@ class ReversiPlay
 		return ret
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			描画メッセージ送信
-	# ///	@fn				sendDrawMsg(y, x)
-	# ///	@param[in]		y			Y座標
-	# ///	@param[in]		x			X座標
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 描画メッセージ送信
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @return [void]
 	def sendDrawMsg(y, x)
 		tmpPoint = ReversiPoint.new()
 		tmpPoint.y = y
@@ -632,16 +562,11 @@ class ReversiPlay
 		self.execMessage(@reversiConst.LC_MSG_DRAW, tmpPoint)
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			情報描画メッセージ送信
-	# ///	@fn				sendDrawInfoMsg(y, x)
-	# ///	@param[in]		y			Y座標
-	# ///	@param[in]		x			X座標
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 情報描画メッセージ送信
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @return [void]
 	def sendDrawInfoMsg(y, x)
 		tmpPoint = ReversiPoint.new()
 		tmpPoint.y = y
@@ -651,16 +576,12 @@ class ReversiPlay
 	end
 
 	#private
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			メッセージ
-	# ///	@fn				execMessage(what, obj)
-	# ///	@param[in]		what
-	# ///	@param[in]		obj
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+
+	# メッセージ
+	#
+	# @param what メッセージの種類(ReversiConst の LC_MSG_*)
+	# @param obj 対象のマス。使わない種類では nil
+	# @return [void]
 	def execMessage(what, obj)
 		if (what == @reversiConst.LC_MSG_DRAW) then
 			# // *** マス描画 *** //
@@ -750,80 +671,55 @@ class ReversiPlay
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			メッセージダイアログ
-	# ///	@fn				ViewMsgDlgLocal(title , msg)
-	# ///	@param[in]		title	タイトル
-	# ///	@param[in]		msg		メッセージ
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# メッセージダイアログ
+	#
+	# @param title タイトル
+	# @param msg メッセージ
+	# @return [void]
 	def ViewMsgDlgLocal(title , msg)
 		if (@mDelegate != nil) then
 			@mDelegate.ViewMsgDlg(title, msg)
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			1マス描画
-	# ///	@fn				DrawSingleLocal(y, x, sts, bk, text)
-	# ///	@param[in]		y		Y座標
-	# ///	@param[in]		x		X座標
-	# ///	@param[in]		sts		ステータス
-	# ///	@param[in]		bk		背景
-	# ///	@param[in]		text	テキスト
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 1マス描画
+	#
+	# @param y Y座標
+	# @param x X座標
+	# @param sts ステータス
+	# @param bk 背景
+	# @param text テキスト
+	# @return [void]
 	def DrawSingleLocal(y, x, sts, bk, text)
 		if (@mDelegate != nil) then
 			@mDelegate.DrawSingle(y, x, sts, bk, text)
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			現在の色メッセージ
-	# ///	@fn				CurColMsgLocal(text)
-	# ///	@param[in]		text	テキスト
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 現在の色メッセージ
+	#
+	# @param text テキスト
+	# @return [void]
 	def CurColMsgLocal(text)
 		if (@mDelegate != nil) then
 			@mDelegate.CurColMsg(text)
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			現在のステータスメッセージ
-	# ///	@fn				CurStsMsgLocal(text)
-	# ///	@param[in]		text	テキスト
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# 現在のステータスメッセージ
+	#
+	# @param text テキスト
+	# @return [void]
 	def CurStsMsgLocal(text)
 		if(@mDelegate != nil)
 			@mDelegate.CurStsMsg(text)
 		end
 	end
 
-	# ////////////////////////////////////////////////////////////////////////////////
-	# ///	@brief			ウェイト
-	# ///	@fn				WaitLocal(time)
-	# ///	@param[in]		time	ウェイト時間(msec)
-	# ///	@return			ありません
-	# ///	@author			Yuta Yoshinaga
-	# ///	@date			2018.04.01
-	# ///
-	# ////////////////////////////////////////////////////////////////////////////////
+	# ウェイト
+	#
+	# @param time ウェイト時間(msec)
+	# @return [void]
 	def WaitLocal(time)
 		if(@mDelegate != nil)
 			@mDelegate.Wait(time)

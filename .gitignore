@@ -19,4 +19,5 @@
 .byebug_history
 
 __pycache__/
+/_site/
 .claude/settings.local.json

@@ -1,0 +1,20 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    redcarpet (3.6.1)
+    yard (0.9.49)
+
+PLATFORMS
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  redcarpet (= 3.6.1)
+  yard (= 0.9.49)
+
+CHECKSUMS
+  redcarpet (3.6.1) sha256=d444910e6aa55480c6bcdc0cdb057626e8a32c054c29e793fa642ba2f155f445
+  yard (0.9.49) sha256=f231d927b3349e42271b0fc76d8458df9ff14ff40f0bae28ad13d960a43a147d
+
+BUNDLED WITH
+  4.0.20
