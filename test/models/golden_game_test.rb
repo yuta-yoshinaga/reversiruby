@@ -15,6 +15,9 @@ class GoldenGameTest < ActiveSupport::TestCase
     [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait].each do |name|
       define_method(name) { |*args| @calls << { func: name.to_s, args: args } }
     end
+
+    # The recording is older than this event.
+    def LastMove(*) = nil
   end
 
   def scenarios(seed_offset = 0)

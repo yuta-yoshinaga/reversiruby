@@ -17,11 +17,14 @@ smoke_checks() {
   smoke_expect "$needle" -- --retry 60 --retry-delay 1 --retry-all-errors "$base/" || return 1
   smoke_expect 'FrontController' -- "$base/js/func.js" || return 1
   smoke_expect '[SUCCESS]' -- -c "$jar" -b "$jar" -d 'func=setSetting' --data-urlencode 'para={"mMode":1,"mType":0,"mPlayer":1,"mAssist":0,"mGameSpd":0,"mEndAnim":0,"mMasuCntMenu":0,"mMasuCnt":8,"mPlayCpuInterVal":0,"mPlayDrawInterVal":0,"mEndDrawInterVal":0,"mEndInterVal":0,"mPlayerColor1":"#000000","mPlayerColor2":"#ffffff","mBackGroundColor":"#00aa00","mBorderColor":"#000000"}' "$base/FrontController" || return 1
+  smoke_expect '' -- "$base/up" || return 1
   smoke_expect '[SUCCESS]' -- -c "$jar" -b "$jar" -d 'func=reset' "$base/FrontController" || return 1
   # A legal move must draw a square; an illegal one also replies [SUCCESS].
   smoke_expect '[SUCCESS]' 'DrawSingle' -- -c "$jar" -b "$jar" -d 'func=reversiPlay' -d 'y=2' -d 'x=4' "$base/FrontController" || return 1
   # This move is legal only when the first move was saved, proving session persistence.
   smoke_expect '[SUCCESS]' 'DrawSingle' -- -c "$jar" -b "$jar" -d 'func=reversiPlay' -d 'y=2' -d 'x=5' "$base/FrontController" || return 1
+  # A new game would have no stone on the square of the second move.
+  smoke_expect '[SUCCESS]' '"param1":2,"param2":5,"param3":2' -- -c "$jar" -b "$jar" -d 'func=resume' --data-urlencode 'para={"mMode":1,"mType":0,"mPlayer":1,"mAssist":0,"mGameSpd":0,"mEndAnim":0,"mMasuCntMenu":0,"mMasuCnt":8,"mPlayCpuInterVal":0,"mPlayDrawInterVal":0,"mEndDrawInterVal":0,"mEndInterVal":0,"mPlayerColor1":"#000000","mPlayerColor2":"#ffffff","mBackGroundColor":"#00aa00","mBorderColor":"#000000"}' "$base/FrontController" || return 1
   echo "$label smoke checks passed"
 }
 
@@ -47,9 +50,9 @@ smoke_production_errors() {
     rm -f "$body"
     return 1
   }
-  if [[ $status != 500 ]] || ! grep -qF "We're sorry, but something went wrong." "$body" ||
-    grep -qF 'JSON::ParserError' "$body"; then
-    echo "unexpected 500 response (HTTP $status)" >&2
+  if [[ $status != 400 ]] || ! grep -qF '"auth":""' "$body" || ! grep -qF '"callbacks":{}' "$body" ||
+    grep -qE 'JSON::ParserError|ReversiSetting::InvalidSetting' "$body"; then
+    echo "unexpected 400 response (HTTP $status)" >&2
     rm -f "$body"
     return 1
   fi

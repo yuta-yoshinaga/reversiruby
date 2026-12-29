@@ -16,6 +16,7 @@
 # ////////////////////////////////////////////////////////////////////////////////
 
 require_relative './ReversiConst.rb'
+require 'json'
 
 # ////////////////////////////////////////////////////////////////////////////////
 # ///	@class		ReversiSetting
@@ -39,6 +40,43 @@ class ReversiSetting
 	attr_accessor :mPlayerColor2												# //!< プレイヤー2の色
 	attr_accessor :mBackGroundColor												# //!< 背景の色
 	attr_accessor :mBorderColor													# //!< 枠線の色
+
+	# A value that the game does not support, or text that is not a setting.
+	class InvalidSetting < StandardError; end
+
+	ALLOWED = {
+		"mMode" => 0..1, "mType" => 0..2, "mPlayer" => 1..2, "mAssist" => 0..1, "mGameSpd" => 0..2, "mEndAnim" => 0..1,
+		"mMasuCnt" => 6..20, "mMasuCntMenu" => 0..20,
+		"mPlayCpuInterVal" => 0..10000, "mPlayDrawInterVal" => 0..10000, "mEndDrawInterVal" => 0..10000, "mEndInterVal" => 0..10000
+	}.freeze
+	COLORS = ["mPlayerColor1", "mPlayerColor2", "mBackGroundColor", "mBorderColor"].freeze
+	COLOR_BYTES = 64
+
+	# Reads the settings that the page sends. A missing field keeps its default.
+	def self.from_json(text)
+		raise InvalidSetting, "para is not a string" unless text.is_a?(String)
+		begin
+			values = JSON.parse(text)
+		rescue JSON::ParserError, EncodingError
+			raise InvalidSetting, "para is not JSON"
+		end
+		raise InvalidSetting, "para is not an object" unless values.is_a?(Hash)
+		setting = new
+		ALLOWED.each do |name, range|
+			next unless values.key?(name)
+			number = values[name]
+			number = number.to_i if number.is_a?(String) && number.match?(/\A-?\d{1,9}\z/)
+			raise InvalidSetting, "invalid #{name}" unless number.is_a?(Integer) && range.cover?(number)
+			setting.public_send("#{name}=", number)
+		end
+		COLORS.each do |name|
+			next unless values.key?(name)
+			color = values[name]
+			raise InvalidSetting, "invalid #{name}" unless color.is_a?(String) && color.bytesize <= COLOR_BYTES
+			setting.public_send("#{name}=", color)
+		end
+		setting
+	end
 
 	# ////////////////////////////////////////////////////////////////////////////////
 	# ///	@brief			コンストラクタ

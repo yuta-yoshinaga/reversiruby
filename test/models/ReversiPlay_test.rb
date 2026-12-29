@@ -59,10 +59,13 @@ class ReversiPlayTest < ActiveSupport::TestCase
     assert res
   end
 
-  test "reset" do
-    res = true
+  test "reset clears move history" do
+    @obj.mSetting.mMode = 1
     @obj.reset()
-    assert res
+    @obj.reversiPlay(2,4)
+    assert_equal 1, @obj.mReversi.getHistoryCnt()
+    @obj.reset()
+    assert_equal 0, @obj.mReversi.getHistoryCnt()
   end
 
   test "gameEndAnimExec" do
@@ -102,6 +105,8 @@ class ReversiPlayTest < ActiveSupport::TestCase
       @marks[[y, x]] = [bk, text]
     end
 
+    def LastMove(*) = nil
+
     def ViewMsgDlg(title, _text)
       @messages << title
     end
@@ -140,4 +145,57 @@ class ReversiPlayTest < ActiveSupport::TestCase
     assert_equal [], screen.marked
   end
 
+
+  class Events
+    attr_reader :list
+
+    def initialize
+      @list = []
+    end
+
+    [:ViewMsgDlg, :DrawSingle, :CurColMsg, :CurStsMsg, :Wait, :LastMove].each do |name|
+      define_method(name) { |*args| @list << [name, *args] }
+    end
+
+    def of(name) = @list.select { |event| event.first == name }
+  end
+
+  def finished_game(end_anim)
+    game = ReversiPlay.new
+    game.mSetting.mMode = 1
+    game.mSetting.mMasuCnt = 6
+    game.mSetting.mEndAnim = end_anim
+    game.reset
+    until game.mGameEndSts == 1
+      point = game.mReversi.getPoint(game.mCurColor, 0)
+      point ? game.reversiPlay(point.y, point.x) : game.reversiPlay(0, 0)
+    end
+    game
+  end
+
+  test 'redraw of an ended game repeats its result and changes nothing' do
+    [0, 1].each do |end_anim|
+      game = finished_game(end_anim)
+      last = game.mReversi.getHistory(game.mReversi.getHistoryCnt - 1).point
+      before = Marshal.dump(game)
+      events = Events.new
+      game.mDelegate = events
+      game.redraw
+      game.mDelegate = nil
+      assert_equal before, Marshal.dump(game)
+      assert_equal ['ゲーム終了'], events.of(:ViewMsgDlg).pluck(1)
+      # The end animation sorted the stones, so no square is the last move.
+      assert_equal [end_anim == 1 ? [:LastMove, -1, -1] : [:LastMove, last.y, last.x]], events.of(:LastMove)
+      assert_equal false, game.canContinue?(game.mSetting)
+    end
+  end
+
+  test 'a game continues only with the settings that affect play' do
+    game = ReversiPlay.new
+    game.reset
+    assert_equal true, game.canContinue?(ReversiSetting.from_json('{"mBorderColor":"#123456","mMasuCntMenu":1}'))
+    { mMode: 1, mType: 0, mPlayer: 2, mAssist: 0, mGameSpd: 0, mEndAnim: 0, mMasuCnt: 6 }.each do |name, value|
+      assert_equal false, game.canContinue?(ReversiSetting.from_json({ name => value }.to_json)), name
+    end
+  end
 end
