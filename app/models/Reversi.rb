@@ -478,7 +478,7 @@ class Reversi
 		if (y == (@mMasuCnt-2) && x == 1) then
 			flg1 = 0
 			flg2 = 0
-			loop2 = x
+			loop2 = x + 1
 			for loop1 in 0..(y - 1) do
 				loop1 = y - (loop1 + 1)
 				if (self.getMasuSts(loop1,loop2) == color) then
@@ -490,11 +490,11 @@ class Reversi
 				if ((flg1 == 1) && (self.getMasuSts(loop1,loop2) != color) && (self.getMasuSts(loop1,loop2) != @reversiConst.REVERSI_STS_NONE)) then
 					flg2 = 1
 				end
+				loop2 += 1
 			end
 			if ((flg1 == 1) && (flg2 == 0)) then
 				style = 1
 			end
-			loop2 -= 1
 		end
 		if (y == (@mMasuCnt-2) && x == (@mMasuCnt-1)) then
 			flg1 = 0
@@ -537,7 +537,7 @@ class Reversi
 		if (y == (@mMasuCnt-2) && x == (@mMasuCnt-2)) then
 			flg1 = 0
 			flg2 = 0
-			loop2 = x
+			loop2 = x - 1
 			for loop1 in 0..(y - 1) do
 				loop1 = y - (loop1 + 1)
 				if (self.getMasuSts(loop1,loop2) == color) then
@@ -549,11 +549,11 @@ class Reversi
 				if ((flg1 == 1) && (self.getMasuSts(loop1,loop2) != color) && (self.getMasuSts(loop1,loop2) != @reversiConst.REVERSI_STS_NONE)) then
 					flg2 = 1
 				end
+				loop2 -= 1
 			end
 			if ((flg1 == 1) && (flg2 == 0)) then
 				style = 1
 			end
-			loop2 -= 1
 		end
 		return style
 	end
