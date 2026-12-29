@@ -4,3 +4,6 @@
 !docker/dev/lint/
 !docker/dev/lint/Gemfile
 !docker/dev/lint/Gemfile.lock
+!docker/dev/yard/
+!docker/dev/yard/Gemfile
+!docker/dev/yard/Gemfile.lock
