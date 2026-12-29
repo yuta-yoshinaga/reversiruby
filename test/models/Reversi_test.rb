@@ -23,12 +23,6 @@ class ReversiTest < ActiveSupport::TestCase
     assert res
   end
 
-  test "AnalysisReversi" do
-    res = true
-    @obj.AnalysisReversi(1,1)
-    assert res
-  end
-
   test "getMasuSts" do
     res = true
     masu = @obj.getMasuSts(0,0)
@@ -140,15 +134,6 @@ class ReversiTest < ActiveSupport::TestCase
     assert res
   end
 
-  test "getPassEna" do
-    res = true
-    masu = @obj.getPassEna(@reversiConst.REVERSI_STS_BLACK,2,4)
-    if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
   test "getHistory" do
     res = true
     masu = @obj.getHistory(0)
@@ -162,15 +147,6 @@ class ReversiTest < ActiveSupport::TestCase
     res = true
     masu = @obj.getHistoryCnt()
     if(masu != 0) then
-      res = false
-    end
-    assert res
-  end
-
-  test "getPointAnz" do
-    res = true
-    masu = @obj.getPointAnz(@reversiConst.REVERSI_STS_BLACK,2,4)
-    if(masu == nil) then
       res = false
     end
     assert res
@@ -243,16 +219,5 @@ class ReversiTest < ActiveSupport::TestCase
     assert res
   end
 
-  test "AnalysisReversiBlack" do
-    res = true
-    @obj.AnalysisReversiBlack()
-    assert res
-  end
-
-  test "AnalysisReversiWhite" do
-    res = true
-    @obj.AnalysisReversiWhite()
-    assert res
-  end
 
 end

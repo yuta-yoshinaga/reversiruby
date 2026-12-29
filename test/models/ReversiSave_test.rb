@@ -64,9 +64,9 @@ class ReversiSaveTest < ActiveSupport::TestCase
     end
   end
 
-  [[1, 1, 0], [0, 1, 0], [0, 2, 0], [0, 1, 1], [0, 2, 1], [0, 1, 2], [0, 2, 2]].each do |mode, player, type|
+  [[1, 1, 0], [0, 1, 0], [0, 2, 0], [0, 1, 1], [0, 2, 1], [0, 1, 2], [0, 2, 2], [0, 1, 3], [0, 2, 3]].each do |mode, player, type|
     test "a restored game plays on like the saved one, mode #{mode} player #{player} type #{type}" do
-      sizes = type == 2 ? [6] : [6, 8]
+      sizes = type >= 2 ? [6] : [6, 8]
       sizes.product([0, 1]).each_with_index do |(size, flag), i|
         assert_plays_on({ mMode: mode, mPlayer: player, mType: type, mMasuCnt: size, mAssist: flag, mEndAnim: 1 - flag,
                           mGameSpd: i % 3, mEndDrawInterVal: 7, mEndInterVal: 11 }, 40 + i)

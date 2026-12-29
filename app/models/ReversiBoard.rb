@@ -6,7 +6,7 @@ class ReversiBoard
 	BLACK = 1
 	OUTSIDE = -1
 
-	attr_reader :size
+	attr_reader :size, :squares, :stones
 
 	# Colors are 1 and 2, as in ReversiConst.
 	def self.opponent(color) = 3 - color
@@ -21,6 +21,12 @@ class ReversiBoard
 		middle = size >> 1
 		@stones[at(middle - 1, middle - 1)] = @stones[at(middle, middle)] = BLACK
 		@stones[at(middle - 1, middle)] = @stones[at(middle, middle - 1)] = ReversiBoard.opponent(BLACK)
+	end
+
+	def self.from_rows(rows)
+		board = new(rows.size)
+		board.squares.zip(rows.flatten) { |square, stone| board.stones[square] = stone }
+		board
 	end
 
 	# The place of a square in the array.
@@ -77,6 +83,18 @@ class ReversiBoard
 		end
 		stones[square] = color if flipped
 		flipped
+	end
+
+	# Undoes a play that returned flipped.
+	def take_back(square, color, flipped)
+		stones = @stones
+		other = 3 - color
+		i = flipped.length - 1
+		while i >= 0
+			stones[flipped[i]] = other
+			i -= 1
+		end
+		stones[square] = NONE
 	end
 
 	# Plays the squares [y, x] from the opening and returns the board, the moves as
