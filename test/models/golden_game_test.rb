@@ -26,14 +26,14 @@ class GoldenGameTest < ActiveSupport::TestCase
     sizes = [6, 8, 10]
     rows = []
     [0, 1].each do |mode|
-      types = mode == 0 ? [0, 1, 2] : [0]
+      types = mode == 0 ? [0, 1, 2, 3] : [0]
       players = mode == 0 ? [1, 2] : [1]
       types.each do |type|
         players.each do |player|
           sizes.each do |size|
             [0, 1].each do |assist|
               seeds = mode == 0 ? [17 + seed_offset, 91 + seed_offset] : [17 + seed_offset]
-              # The strong CPU on a 10x10 board takes over two seconds a game; one is enough.
+              # The strong CPU takes the longest, so one game on the 10x10 board is enough.
               next if type == 2 && size == 10 && (player != 1 || assist != 0)
               seeds = seeds.first(1) if type == 2 && size == 10
               seeds.each do |seed|

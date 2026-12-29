@@ -1,6 +1,17 @@
 require 'test_helper'
 
 class ReversiBoardTest < ActiveSupport::TestCase
+	test 'rows constructor and take back restore the stones' do
+		rows = [[0, 2, 1, 0], [0, 1, 2, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+		board = ReversiBoard.from_rows(rows)
+		assert_equal rows, board.rows
+		square = board.at(0, 0)
+		flipped = board.play(square, 1)
+		assert_equal [board.at(0, 1)], flipped
+		board.take_back(square, 1, flipped)
+		assert_equal rows, board.rows
+	end
+
 	test 'board API and legal moves match Reversi' do
 		srand(8128)
 		[6, 7, 8, 10].each do |size|

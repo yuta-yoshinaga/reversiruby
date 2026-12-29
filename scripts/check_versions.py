@@ -71,13 +71,14 @@ def read_current(root: Path) -> dict[str, tuple[int, ...]]:
         lock = (root / "Gemfile.lock").read_text()
     except OSError as exc:
         raise CheckError(f"版のファイルを読めません: {exc}") from exc
-    ruby_match = re.search(r"^FROM ruby:(\d+\.\d+\.\d+)-[^\s]+", docker, re.MULTILINE)
-    dev_match = re.search(r"^FROM ruby:(\d+\.\d+\.\d+)-[^\s]+", dev_docker, re.MULTILINE)
+    image = r"^FROM ruby:(\d+\.\d+\.\d+)-[^\s]+"
+    ruby_match = re.search(image, docker, re.MULTILINE)
+    dev_match = re.search(image, dev_docker, re.MULTILINE)
     gem_ruby = re.search(r'^ruby ["\'](?:~> )?(\d+\.\d+\.\d+)["\']', gemfile, re.MULTILINE)
     rails_match = re.search(r"^    rails \((\d+(?:\.\d+){2,3})[^)]*\)", lock, re.MULTILINE)
     if not ruby_match or not dev_match or not gem_ruby:
         raise CheckError("Dockerfile または Gemfile の Ruby 版を読めません")
-    if ruby_match.group(1) != dev_match.group(1):
+    if len(set(re.findall(image, docker + "\n" + dev_docker, re.MULTILINE))) != 1:
         raise CheckError("Dockerfile と docker/dev/Dockerfile の Ruby 版が一致しません")
     if not rails_match:
         raise CheckError("Gemfile.lock の Rails 版を読めません")

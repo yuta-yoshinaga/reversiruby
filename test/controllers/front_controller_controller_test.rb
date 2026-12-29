@@ -71,6 +71,15 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal({}, unknown.fetch('callbacks'))
   end
 
+  test 'a move outside of the largest board is an invalid move' do
+    request_func('setSetting', para: setting(size: 20))
+    [[20, 0], [0, 20], [-1, 0], [99, 99]].each do |y, x|
+      json = request_func('reversiPlay', y: y, x: x)
+      assert_response :success
+      assert_equal ['エラー'], callback_list(json).select { |call| call['func'] == 'ViewMsgDlg' }.pluck('param1')
+    end
+  end
+
   test 'commands without a valid game cookie are conflicts and start no game' do
     moves = (0...20).to_a.product((0...20).to_a)
     statuses = moves.map do |y, x|
@@ -107,7 +116,7 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     request_func('setSetting', para: setting)
     before = board(request_func('reversiPlay', y: 2, x: 4))
     bad = [nil, '', '{broken', '[]', 'null', '"x"', { a: 1 }] +
-          [{ mMasuCnt: 21 }, { mMasuCnt: 5 }, { mMasuCnt: -1 }, { mMode: 2 }, { mType: 3 }, { mPlayer: 0 }, { mPlayer: '1x' },
+          [{ mMasuCnt: 21 }, { mMasuCnt: 5 }, { mMasuCnt: -1 }, { mMode: 2 }, { mType: 4 }, { mPlayer: 0 }, { mPlayer: '1x' },
            { mGameSpd: nil }, { mEndInterVal: 10_001 }, { mPlayerColor1: 'a' * 65 }, { mBorderColor: 1 }].map(&:to_json)
     %w[setSetting resume].each do |func|
       bad.each do |para|

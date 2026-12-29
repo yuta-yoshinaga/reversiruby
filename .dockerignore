@@ -1,0 +1,9 @@
+# Not needed to run the server.
+.*
+*.md
+docker
+docs
+log/*
+scripts
+test
+tmp/*

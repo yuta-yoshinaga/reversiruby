@@ -20,9 +20,10 @@ scripts/lint.sh
 scripts/coverage.sh
 scripts/scripts-test.sh
 scripts/hooks-test.sh   # after editing .claude/ or .agents/
+scripts/shared-hooks.sh check  # compare the shared hooks with the go_trumpcards commit they came from
 scripts/smoke.sh        # start a real server and check that a game can be saved
 scripts/smoke-image.sh <image>  # check a deploy image using its default command
-scripts/check.sh        # run all checks except shared-page.sh, which needs the network
+scripts/check.sh        # run all checks except shared-page.sh and shared-hooks.sh, which need the network
 scripts/dev.sh <command>  # run an arbitrary command in the container
 scripts/shared-page.sh check  # compare public/ with the reversigo release it came from
 scripts/run.sh          # serve at http://127.0.0.1:3000
@@ -32,7 +33,8 @@ scripts/run.sh          # serve at http://127.0.0.1:3000
 
 - `Reversi.rb` implements the board and rules. `ReversiBoard.rb` is a small, fast version of them for replaying moves; a test compares the two.
 - `ReversiPlay.rb` manages turns, undo, and CPU play. `ReversiSave.rb` turns a game into the cookie text and back.
-- `ReversiAnz.rb`, `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold analysis, constants, history, point, and settings logic.
+- `ReversiSearch.rb` looks ahead for the strong (`mType` 2) and the fairly strong (3) CPU. Its budget counts work, not time, and sets both the strength and the reply time; it relies on YJIT, which is on in production.
+- `ReversiConst.rb`, `ReversiHistory.rb`, `ReversiPoint.rb`, and `ReversiSetting.rb` hold constants, history, point, and settings logic.
 - Model filenames use CamelCase. Zeitwerk loads them, so each file name must match its class name exactly.
 - The app serves its page and assets directly from `public/`; there is no asset pipeline, and Action Mailer, Active Job, and Action Cable are not loaded. The deploy image runs in production and generates `SECRET_KEY_BASE` at startup when it is unset. `scripts/run.sh` uses development.
 
@@ -40,17 +42,19 @@ scripts/run.sh          # serve at http://127.0.0.1:3000
 
 Coverage is line coverage. Every file in `app/models` needs 80%. Do not lower the threshold or add exceptions. RuboCop runs only Lint and Security; existing findings are recorded in `.rubocop_todo.yml`. Do not add new todo entries.
 
-CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Existing tests often set `res = true` and later `assert res`, which does not check behavior. New tests should compare values with `assert_equal`.
+CPU play uses `rand`. Make deterministic tests by arranging the board directly with confirmed helpers such as `setMasuStsForcibly` in `app/models/Reversi.rb`. Tests compare values with `assert_equal`.
 
-`test/models/golden_game_test.rb` replays 71 full games and compares them with a recording made on Ruby 2.6. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
+`test/models/golden_game_test.rb` replays full games and compares them with a recording. The games of the levels weak and normal and of two players were recorded on Ruby 2.6, the others with the search. If it fails, game behavior changed. Rerecord with `scripts/dev.sh env UPDATE_GOLDEN=1 bundle exec rails test test/models/golden_game_test.rb` only when that change is intended.
 
 ## File care
 
 The page (`public/index.html`, `public/manifest.json`, and `public/js`, `css`, `images`, `fonts`) is a copy from [reversigo](https://github.com/yuta-yoshinaga/reversigo). Fix the page there, not here. `scripts/shared-page.version` names the release. To move to another release, run `scripts/shared-page.sh sync <tag>`; it replaces those files and sets the start line of `index.html`. The CI job Shared Page fails when the copy differs. The page speaks the older form of the contract through `dialect: 'legacy'`; `features` names what this server supports beyond it. When the server learns more, add it to the start line in `scripts/shared-page.sh`.
 
+The agent safety hooks listed in `.claude/hooks/shared-hooks.manifest` are copies from [go_trumpcards](https://github.com/yuta-yoshinaga/go_trumpcards). Fix them there, not here. `scripts/shared-hooks.conf` names the commit. To move to another commit on its `develop` branch, run `scripts/shared-hooks.sh sync <40-digit SHA>` and read the diff. The CI job Hook Tests fails when a copy differs. Put checks that only this repository needs in a separate hook.
+
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
-Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
+Render production (`reversiruby`) and development (`reversiruby-dev`) use the root Dockerfile for automatic deployment. The Dockerfiles use Ruby 4.0. The root one installs the gems in the full image and runs the server from the slim one, without compilers and not as root; a gem that needs a system library at run time needs it there too. After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
 
 ## Updates
 

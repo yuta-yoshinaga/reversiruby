@@ -12,7 +12,7 @@
 
 ## できること
 
-- CPU との対戦（弱い・普通・強い、先手か後手を選択）と、1 台での二人対戦
+- CPU との対戦（弱い・普通・やや強い・強い、先手か後手を選択）と、1 台での二人対戦
 - 6×6 から 16×16 までの盤
 - 置ける場所と、裏返せる石の数の表示（アシストモード）
 - キーボードでの操作。盤の上では矢印キーで動き、Enter で石を置きます
@@ -53,7 +53,7 @@ Ruby 4.0 と Rails 8.1 で動いています。
 | `app/models/` | リバーシのルール、CPU、対局の進行、設定 |
 | `app/controllers/front_controller_controller.rb` | リクエストの解釈と、描画の指示の作成 |
 | `public/` | 画面（HTML、CSS、jQuery）。[reversigo](https://github.com/yuta-yoshinaga/reversigo) と共通で、直すときは reversigo 側を直します |
-| `test/` | テスト。71 局分の記録と照らし合わせ、対局の動作が変わっていないことも確かめます |
+| `test/` | テスト。記録した対局と照らし合わせ、対局の動作が変わっていないことも確かめます |
 | `scripts/` | 開発用のコマンド |
 
 ## ほかの言語の版
@@ -71,8 +71,9 @@ Docker のほかに、`jq` と Python 3 を使います。
 | `scripts/run.sh` | 開発用サーバーの起動 |
 | `scripts/test.sh` | テスト。`test/models/Reversi_test.rb` のようにパスを渡すと、そのファイルだけを実行 |
 | `scripts/lint.sh` | 静的解析（RuboCop） |
-| `scripts/check.sh` | 下の画面の確認を除く、すべての確認をまとめて実行 |
+| `scripts/check.sh` | 下の 2 つを除く、すべての確認をまとめて実行 |
 | `scripts/shared-page.sh check` | 画面が reversigo の版と一致するかの確認（ネットワークが必要） |
+| `scripts/shared-hooks.sh check` | エージェント用の安全 hook が go_trumpcards の版と一致するかの確認（ネットワークが必要） |
 
 ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。
 
