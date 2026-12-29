@@ -12,8 +12,8 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     }.to_json
   end
 
-  def request_func(func, values = {})
-    post '/FrontController', params: { func: func }.merge(values)
+  def request_func(func, values = {}, headers = {})
+    post '/FrontController', params: { func: func }.merge(values), headers: headers
     JSON.parse(response.body)
   end
 
@@ -223,5 +223,53 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal [[2, 4]], last_moves(request_func('reversiPlay', y: 2, x: 4))
     assert_equal [[2, 4]], last_moves(request_func('redraw'))
     assert_equal [[-1, -1]], last_moves(request_func('reset'))
+  end
+
+  test 'refuses commands from other sites and leaves the game alone' do
+    host! 'www.example.com'
+    request_func('setSetting', para: setting)
+    move = { y: 2, x: 4 }
+    refused_headers = [
+      { 'Origin' => 'https://evil.example' },
+      { 'Origin' => 'null' },
+      { 'Origin' => 'http://www.example.com.evil.example' },
+      { 'Origin' => 'http://www.example.com:81' },
+      { 'Origin' => 'broken origin' },
+      { 'Origin' => '' },
+      { 'Sec-Fetch-Site' => 'cross-site' },
+      { 'Sec-Fetch-Site' => 'same-site' },
+      { 'Sec-Fetch-Site' => 'cross-site', 'Origin' => 'http://www.example.com' }
+    ]
+    refused_headers.each do |headers|
+      assert_equal REFUSED, request_func('reversiPlay', move, headers), headers.inspect
+      assert_response :forbidden, headers.inspect
+      assert_nil response.headers['Set-Cookie'], headers.inspect
+    end
+    %w[mystery setSetting].each do |func|
+      assert_equal REFUSED, request_func(func, { para: setting }, { 'Origin' => 'https://evil.example' })
+      assert_response :forbidden
+      assert_nil response.headers['Set-Cookie']
+    end
+
+    played = request_func('reversiPlay', move)
+    assert_equal '[SUCCESS]', played.fetch('auth')
+    assert_equal({ [2, 4] => 1, [3, 3] => 1, [3, 4] => 1, [4, 3] => 2, [4, 4] => 1 }, board(played))
+  end
+
+  test 'accepts commands from its own page' do
+    host! 'www.example.com'
+    request_func('setSetting', para: setting)
+    accepted_headers = [
+      {},
+      { 'Origin' => 'http://www.example.com' },
+      { 'Origin' => 'https://www.example.com' },
+      { 'Sec-Fetch-Site' => 'same-origin' },
+      { 'Sec-Fetch-Site' => 'none' },
+      { 'Sec-Fetch-Site' => 'same-origin', 'Origin' => 'https://evil.example' }
+    ]
+    accepted_headers.each do |headers|
+      request_func('redraw', {}, headers)
+      assert_response :success, headers.inspect
+    end
   end
 end

@@ -21,6 +21,13 @@ smoke_checks() {
   smoke_expect '[SUCCESS]' -- -c "$jar" -b "$jar" -d 'func=setSetting' --data-urlencode "para=$smoke_settings" "$base/FrontController" || return 1
   smoke_expect '' -- "$base/up" || return 1
   smoke_expect '[SUCCESS]' -- -c "$jar" -b "$jar" -d 'func=reset' "$base/FrontController" || return 1
+  local status
+  status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -c "$jar" -b "$jar" -H 'Origin: https://other.example' -d 'func=reset' "$base/FrontController") || return 1
+  if [[ $status != 403 ]]; then
+    echo "unexpected cross-site reset status: HTTP $status" >&2
+    return 1
+  fi
+  smoke_expect '[SUCCESS]' -- -c "$jar" -b "$jar" -H "Origin: $base" -d 'func=redraw' "$base/FrontController" || return 1
   # A legal move must draw a square; an illegal one also replies [SUCCESS].
   smoke_expect '[SUCCESS]' 'DrawSingle' -- -c "$jar" -b "$jar" -d 'func=reversiPlay' -d 'y=2' -d 'x=4' "$base/FrontController" || return 1
   # This move is legal only when the first move was saved in the game cookie.
