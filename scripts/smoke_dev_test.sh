@@ -46,6 +46,8 @@ elif [[ "$args" == -fsSI* ]]; then
   if [[ ${CURL_CACHE_HEADER:-present} == present ]]; then body+=$'\r\ncache-control: no-cache\r'; fi
 elif [[ "$args" == *"/js/func.js"* ]]; then
   body='FrontController'
+elif [[ "$args" == *"Origin: https://other.example"* ]]; then
+  status=${CURL_OTHER_SITE_STATUS:-403}
 elif [[ "$args" == *"/FrontController"* ]]; then
   if [[ "$args" == *"func=reversiPlay"* ]]; then
     if [[ ${CURL_PLAY_RESPONSE:-success} == success ]]; then
@@ -132,8 +134,8 @@ if [[ $cache_failure_status -eq 0 ]] || ! grep -q 'missing cache-control' "$tmp/
   exit 1
 fi
 
-# Calls 5 and 6 are the two moves.
-for fail_at in 1 5 6; do
+# Call 6 names its own site, and calls 7 and 8 are the two moves.
+for fail_at in 1 6 7 8; do
   echo 0 >"$CURL_CALL_COUNT"
   set +e
   CURL_FAIL_AT=$fail_at bash -c 'set +e; source "$1/scripts/lib/smoke_checks.sh"; smoke_checks http://127.0.0.1:43210 "$2" Reversi test' _ "$root" "$tmp/jar" >"$tmp/check-failure-$fail_at.out" 2>&1
@@ -164,9 +166,15 @@ CURL_RESUME=new-game "$root/scripts/smoke.sh" >"$tmp/resume.out" 2>&1
 resume_status=$?
 CURL_BAD_JSON_STATUS=500 "$root/scripts/smoke-image.sh" deploy-test >"$tmp/bad-json-status.out" 2>&1
 bad_json_status=$?
+CURL_OTHER_SITE_STATUS=200 "$root/scripts/smoke.sh" >"$tmp/other-site.out" 2>&1
+other_site_status=$?
 set -e
 if [[ $resume_status -eq 0 ]] || ! grep -q 'param3' "$tmp/resume.out"; then
   echo "smoke checks accepted a resume that started a new game" >&2
+  exit 1
+fi
+if [[ $other_site_status -eq 0 ]] || ! grep -q 'cross-site' "$tmp/other-site.out"; then
+  echo "smoke checks accepted a command from another site" >&2
   exit 1
 fi
 if [[ $bad_json_status -eq 0 ]] || ! grep -q 'unexpected 400 response (HTTP 500)' "$tmp/bad-json-status.out"; then
