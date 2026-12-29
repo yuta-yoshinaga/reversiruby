@@ -69,7 +69,7 @@ Docker のほかに、`jq` と Python 3 を使います。
 | `scripts/run.sh` | 開発用サーバーの起動 |
 | `scripts/test.sh` | テスト。`test/models/Reversi_test.rb` のようにパスを渡すと、そのファイルだけを実行 |
 | `scripts/lint.sh` | 静的解析（RuboCop） |
-| `scripts/check.sh` | 下の画面の確認を除く、すべての確認をまとめて実行 |
+| `scripts/check.sh` | 下の 2 つを除く、すべての確認をまとめて実行 |
 | `scripts/shared-page.sh check` | 画面が reversigo の版と一致するかの確認（ネットワークが必要） |
 | `scripts/shared-hooks.sh check` | エージェント用の安全 hook が go_trumpcards の版と一致するかの確認（ネットワークが必要） |
 
