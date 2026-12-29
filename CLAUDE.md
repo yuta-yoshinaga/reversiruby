@@ -73,7 +73,7 @@ Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image, and G
 - Merges or pushes to `develop` automatically deploy `reversiruby-dev`; pushes to `master` automatically deploy production `reversiruby`. Neither deploys when no file in its build filter changes.
 - Pushing to `master` creates a tag and GitHub Release through `.github/workflows/release-tag.yml`.
 - Pushes and pull request merges require the user's explicit instruction in the current session.
-- Both branches require the CI and CodeQL checks. A required check that never runs blocks every merge, so change the branch protection when a job gets another name or goes away. GitHub holds back the checks of a Shared Page Update pull request until a person approves them on its page.
+- Both branches require the CI and CodeQL checks. `develop` also requires `Build API Docs`; do not add it to `master`, where it does not run on pull requests. A required check that never runs blocks every merge, so change the branch protection when a job gets another name or goes away. GitHub holds back the checks of a Shared Page Update pull request until a person approves them on its page.
 - Use Conventional Commits: `<type>[optional scope]: <description>`.
 
 ## Skill routing
