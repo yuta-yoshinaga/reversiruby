@@ -71,6 +71,15 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     assert_equal({}, unknown.fetch('callbacks'))
   end
 
+  test 'a move outside of the largest board is an invalid move' do
+    request_func('setSetting', para: setting(size: 20))
+    [[20, 0], [0, 20], [-1, 0], [99, 99]].each do |y, x|
+      json = request_func('reversiPlay', y: y, x: x)
+      assert_response :success
+      assert_equal ['エラー'], callback_list(json).select { |call| call['func'] == 'ViewMsgDlg' }.pluck('param1')
+    end
+  end
+
   test 'commands without a valid game cookie are conflicts and start no game' do
     moves = (0...20).to_a.product((0...20).to_a)
     statuses = moves.map do |y, x|

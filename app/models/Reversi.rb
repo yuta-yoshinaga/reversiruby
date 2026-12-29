@@ -126,7 +126,7 @@ class Reversi
 
 	def getMasuSts(y,x)
 		ret = -1
-		if (self.checkPara(y, 0, @mMasuCnt) == 0 && self.checkPara(x, 0, @mMasuCnt) == 0) then
+		if (self.checkPara(y, 0, @mMasuCnt - 1) == 0 && self.checkPara(x, 0, @mMasuCnt - 1) == 0) then
 			ret = @mMasuSts[y][x]
 		end
 		return ret
@@ -144,7 +144,7 @@ class Reversi
 	# ////////////////////////////////////////////////////////////////////////////////
 	def getMasuStsOld(y, x)
 		ret = -1
-		if (self.checkPara(y, 0, @mMasuCnt) == 0 && self.checkPara(x, 0, @mMasuCnt) == 0) then
+		if (self.checkPara(y, 0, @mMasuCnt - 1) == 0 && self.checkPara(x, 0, @mMasuCnt - 1) == 0) then
 			ret = @mMasuStsOld[y][x]
 		end
 		return ret
@@ -163,7 +163,7 @@ class Reversi
 	# ////////////////////////////////////////////////////////////////////////////////
 	def getMasuStsEna(color, y, x)
 		ret = 0
-		if (self.checkPara(y,0,@mMasuCnt) == 0 && self.checkPara(x,0,@mMasuCnt) == 0) then
+		if (self.checkPara(y,0,@mMasuCnt - 1) == 0 && self.checkPara(x,0,@mMasuCnt - 1) == 0) then
 			if (color == @reversiConst.REVERSI_STS_BLACK) then
 				ret = @mMasuStsEnaB[y][x]
 			else
@@ -186,7 +186,7 @@ class Reversi
 	# ////////////////////////////////////////////////////////////////////////////////
 	def getMasuStsCnt(color, y, x)
 		ret = -1
-		if (self.checkPara(y,0,@mMasuCnt) == 0 && self.checkPara(x,0,@mMasuCnt) == 0) then
+		if (self.checkPara(y,0,@mMasuCnt - 1) == 0 && self.checkPara(x,0,@mMasuCnt - 1) == 0) then
 			if (color == @reversiConst.REVERSI_STS_BLACK) then
 				ret = @mMasuStsCntB[y][x]
 			else
