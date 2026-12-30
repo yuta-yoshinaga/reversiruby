@@ -21,11 +21,12 @@ Rails.application.configure do
     config.cache_store = :memory_store
     config.public_file_server.headers = {
       'Cache-Control' => "public, max-age=#{2.days.seconds.to_i}"
-    }
+    }.merge(Reversiruby::Application::PROTECTION_HEADERS)
   else
     config.action_controller.perform_caching = false
 
     config.cache_store = :null_store
+    config.public_file_server.headers = Reversiruby::Application::PROTECTION_HEADERS
   end
 
   # Print deprecation notices to the Rails logger.
