@@ -84,7 +84,7 @@ Docker のほかに、`jq` と Python 3 を使います。
 
 | ブランチ | 反映先 |
 |---|---|
-| `develop` | [開発環境](https://reversiruby-dev.onrender.com/) |
+| `develop` | なし。次のリリースに入る変更をまとめます |
 | `master` | [本番環境](https://reversiruby.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversiruby/releases) も作られます |
 
 依存関係と画面の更新は自動で Pull Request になり、マージは人が行います。詳しくは [CLAUDE.md](CLAUDE.md) を見てください。
