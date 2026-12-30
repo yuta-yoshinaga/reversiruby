@@ -44,6 +44,8 @@ elif [[ "$args" == *"/up"* ]]; then
 elif [[ "$args" == -fsSI* ]]; then
   body='HTTP/1.1 200 OK'
   if [[ ${CURL_CACHE_HEADER:-present} == present ]]; then body+=$'\r\ncache-control: no-cache\r'; fi
+  if [[ ${CURL_X_CONTENT_TYPE_OPTIONS_HEADER:-present} == present ]]; then body+=$'\r\nx-content-type-options: nosniff\r'; fi
+  if [[ ${CURL_REFERRER_POLICY_HEADER:-present} == present ]]; then body+=$'\r\nreferrer-policy: same-origin\r'; fi
 elif [[ "$args" == *"/js/func.js"* ]]; then
   body='FrontController'
 elif [[ "$args" == *"Origin: https://other.example"* ]]; then
@@ -131,6 +133,20 @@ cache_failure_status=$?
 set -e
 if [[ $cache_failure_status -eq 0 ]] || ! grep -q 'missing cache-control' "$tmp/cache-failure.out"; then
   echo "smoke-image.sh accepted page files without cache-control" >&2
+  exit 1
+fi
+set +e
+CURL_X_CONTENT_TYPE_OPTIONS_HEADER=missing "$root/scripts/smoke-image.sh" deploy-test >"$tmp/x-content-type-options-failure.out" 2>&1
+x_content_type_options_failure_status=$?
+CURL_REFERRER_POLICY_HEADER=missing "$root/scripts/smoke-image.sh" deploy-test >"$tmp/referrer-policy-failure.out" 2>&1
+referrer_policy_failure_status=$?
+set -e
+if [[ $x_content_type_options_failure_status -eq 0 ]] || ! grep -q 'missing x-content-type-options on page files' "$tmp/x-content-type-options-failure.out"; then
+  echo "smoke-image.sh accepted page files without x-content-type-options" >&2
+  exit 1
+fi
+if [[ $referrer_policy_failure_status -eq 0 ]] || ! grep -q 'missing referrer-policy on page files' "$tmp/referrer-policy-failure.out"; then
+  echo "smoke-image.sh accepted page files without referrer-policy" >&2
   exit 1
 fi
 
