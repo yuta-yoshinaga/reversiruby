@@ -18,7 +18,7 @@ Rails.application.configure do
   # Apache or NGINX already handles this.
   config.public_file_server.enabled = ENV['RAILS_SERVE_STATIC_FILES'].present?
   # Page files keep their names across releases, so browsers must ask before reusing one.
-  config.public_file_server.headers = { 'cache-control' => 'no-cache' }
+  config.public_file_server.headers = { 'cache-control' => 'no-cache' }.merge(Reversiruby::Application::PROTECTION_HEADERS)
 
   # Specifies the header that your server uses for sending files.
   # config.action_dispatch.x_sendfile_header = 'X-Sendfile' # for Apache

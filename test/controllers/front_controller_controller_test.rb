@@ -37,6 +37,22 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
   OPENING = { [3, 3] => 1, [3, 4] => 2, [4, 3] => 2, [4, 4] => 1 }.freeze
   OPENING_6 = { [2, 2] => 1, [2, 3] => 2, [3, 2] => 2, [3, 3] => 1 }.freeze
 
+  test 'protection headers cover pages and controller responses' do
+    expected = { 'X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'same-origin' }
+    ['/', '/js/func.js'].each do |path|
+      get path
+      assert_response :success
+      expected.each { |name, value| assert_equal value, response.headers[name], name }
+    end
+
+    request_func('setSetting', para: setting)
+    expected.each { |name, value| assert_equal value, response.headers[name], name }
+
+    request_func('setSetting', { para: setting }, { 'Origin' => 'https://other.example' })
+    assert_response :forbidden
+    expected.each { |name, value| assert_equal value, response.headers[name], name }
+  end
+
   test 'setSetting and reset draw the opening board' do
     json = request_func('setSetting', para: setting)
     assert_equal '[SUCCESS]', json.fetch('auth')
