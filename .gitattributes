@@ -1,0 +1,3 @@
+# Leave the agent tools out of the language statistics on GitHub, so that they show the app.
+.agents/** linguist-vendored
+.claude/** linguist-vendored
