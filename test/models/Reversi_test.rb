@@ -52,6 +52,17 @@ class ReversiTest < ActiveSupport::TestCase
     assert_nil @obj.getHistory(-1)
   end
 
+  # The lists have room for the largest board, so a smaller one must end at its own last number.
+  test 'point and history numbers end before the number of squares' do
+    @obj.setMasuCnt(6)
+    [1, 2].each do |color|
+      assert_instance_of ReversiPoint, @obj.getPoint(color, 35)
+      assert_nil @obj.getPoint(color, 36)
+    end
+    assert_instance_of ReversiHistory, @obj.getHistory(35)
+    assert_nil @obj.getHistory(36)
+  end
+
   test 'setters report invalid moves and board sizes' do
     assert_equal(-1, @obj.setMasuSts(1, 0, 0))
     assert_equal 0, @obj.setMasuStsForcibly(1, 0, 0)
