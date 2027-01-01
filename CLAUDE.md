@@ -63,6 +63,8 @@ Render production (`reversiruby`) uses the root Dockerfile for automatic deploym
 
 After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
 
+`/version` reports `RENDER_GIT_COMMIT` for production deploy verification. `scripts/verify-deploy.sh` waits for Render to run the expected commit or one with the same site files. `scripts/browser-test.sh <image>` runs reversigo's live browser test against a deploy image; CI runs it in Deploy Image.
+
 ## Updates
 
 Renovate (`renovate.json`) opens weekly pull requests for gem, Ruby image, and GitHub Actions updates. It pins the Ruby images to a digest, so Debian fixes under the same tag arrive as pull requests too. Dependabot opens only security fixes, which is a repository setting. Version Watch opens an issue for new Ruby or Rails series starting at X.Y.1 and upcoming support deadlines. Shared Page Update checks the latest reversigo release weekly and opens a pull request; if an update stops, it opens an issue. Closing a pull request skips that release, and the workflow never merges it. None of them merges changes. No pull request check runs `release-tag.yml`, so review its action updates by hand. Schedules in public repositories stop after 60 days without activity and must be restarted from the Actions page.
