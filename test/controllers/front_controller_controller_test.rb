@@ -21,6 +21,34 @@ class FrontControllerControllerTest < ActionDispatch::IntegrationTest
     json.fetch('callbacks').fetch('funcs').values
   end
 
+  test 'version reports the Render commit without setting a cookie' do
+    original = ENV['RENDER_GIT_COMMIT']
+    ENV['RENDER_GIT_COMMIT'] = 'a' * 40
+    get '/version'
+    assert_response :success
+    assert_equal "#{'a' * 40}\n", response.body
+    assert_equal 'text/plain; charset=utf-8', response.headers['Content-Type']
+    assert_equal 'no-store', response.headers['Cache-Control']
+    assert_nil response.headers['Set-Cookie']
+    assert_equal 'nosniff', response.headers['X-Content-Type-Options']
+    assert_equal 'same-origin', response.headers['Referrer-Policy']
+  ensure
+    original.nil? ? ENV.delete('RENDER_GIT_COMMIT') : ENV['RENDER_GIT_COMMIT'] = original
+  end
+
+  test 'version reports unknown when the Render commit is unset or empty' do
+    original = ENV['RENDER_GIT_COMMIT']
+    [nil, ''].each do |value|
+      value.nil? ? ENV.delete('RENDER_GIT_COMMIT') : ENV['RENDER_GIT_COMMIT'] = value
+      get '/version'
+      assert_response :success
+      assert_equal "unknown\n", response.body
+      assert_nil response.headers['Set-Cookie']
+    end
+  ensure
+    original.nil? ? ENV.delete('RENDER_GIT_COMMIT') : ENV['RENDER_GIT_COMMIT'] = original
+  end
+
   # Colour of every occupied square after the last draw: 1 is black, 2 is white.
   def board(json)
     draws = callback_list(json).select { |call| call['func'] == 'DrawSingle' }
