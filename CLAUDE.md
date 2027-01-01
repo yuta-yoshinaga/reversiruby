@@ -20,7 +20,7 @@ scripts/lint.sh
 scripts/coverage.sh
 scripts/scripts-test.sh
 scripts/hooks-test.sh   # after editing .claude/ or .agents/
-scripts/shared-hooks.sh check  # compare the shared hooks with the go_trumpcards commit they came from
+scripts/shared-hooks.sh check  # compare the shared hooks with the repo-standards commit they came from
 scripts/api-docs.sh     # build the API docs in _site/; a missing description fails
 scripts/smoke.sh        # start a real server and check that a game can be saved
 scripts/smoke-image.sh <image>  # check a deploy image using its default command
@@ -55,13 +55,15 @@ CPU play uses `rand`. Make deterministic tests by arranging the board directly w
 
 The page (`public/index.html`, `public/manifest.json`, and `public/js`, `css`, `images`, `fonts`) is a copy from [reversigo](https://github.com/yuta-yoshinaga/reversigo). Fix the page there, not here. `scripts/shared-page.version` names the release. To move to another release, run `scripts/shared-page.sh sync <tag>`; it replaces those files and sets the start line of `index.html`. The CI job Shared Page fails when the copy differs. The page speaks the older form of the contract through `dialect: 'legacy'`; `features` names what this server supports beyond it. When the server learns more, add it to the start line in `scripts/shared-page.sh`.
 
-The agent safety hooks listed in `.claude/hooks/shared-hooks.manifest` are copies from [go_trumpcards](https://github.com/yuta-yoshinaga/go_trumpcards). Fix them there, not here. `scripts/shared-hooks.conf` names the commit. To move to another commit on its `develop` branch, run `scripts/shared-hooks.sh sync <40-digit SHA>` and read the diff. The CI job Hook Tests fails when a copy differs. Put checks that only this repository needs in a separate hook.
+The agent safety hooks listed in `.claude/hooks/shared-hooks.manifest` are copies from [repo-standards](https://github.com/yuta-yoshinaga/repo-standards). Fix them there, not here. `scripts/shared-hooks.conf` names the commit. To move to another commit on its `main` branch, run `scripts/shared-hooks.sh sync <40-digit SHA>` and read the diff. The CI job Hook Tests fails when a copy differs. Put checks that only this repository needs in a separate hook.
 
 `app/models/ReversiConst.rb`, `app/models/ReversiPlay.rb`, and `app/models/ReversiSetting.rb` use CRLF on every line and tabs for indentation. Preserve both; do not normalize line endings or indentation.
 
 Render production (`reversiruby`) uses the root Dockerfile for automatic deployment. There is no development site; the CI job Deploy Image builds the same image and checks it on every pull request. The Dockerfiles use Ruby 4.0. The root one installs the gems in the full image and runs the server from the slim one, without compilers and not as root; a gem that needs a system library at run time needs it there too. The service deploys only when a commit pushed to `master` changes a file that the site uses. Its build filter lists `Dockerfile`, `.dockerignore`, `Gemfile`, `Gemfile.lock`, `entrypoint.sh`, `config.ru`, `Rakefile`, `app/**`, `bin/**`, `config/**`, and `public/**`. When the image needs another file, add it to the filter, or a change to it is not deployed and nothing reports it. `render services update <service ID> --confirm` replaces the list, and removes it when the command does not name it, also when only another setting should change. So always pass `--health-check-path /up` and every `--build-filter-path` together, and compare the settings of the service before and after.
 
 After changing the production image, verify with `docker build` and `scripts/smoke-image.sh`.
+
+`/version` reports `RENDER_GIT_COMMIT` for production deploy verification. `scripts/verify-deploy.sh` waits for Render to run the expected commit or one with the same site files. `scripts/browser-test.sh <image>` runs reversigo's live browser test against a deploy image; CI runs it in Deploy Image.
 
 ## Updates
 

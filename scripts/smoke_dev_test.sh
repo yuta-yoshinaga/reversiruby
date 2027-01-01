@@ -23,7 +23,9 @@ set -euo pipefail
 args="$*"
 body=''
 status=''
-if [[ "$args" == *"/no-such-page"* ]]; then
+if [[ "$args" == *"/version"* ]]; then
+  body=${CURL_VERSION:-0123456789abcdef0123456789abcdef01234567}
+elif [[ "$args" == *"/no-such-page"* ]]; then
   if [[ ${CURL_PRODUCTION_ERRORS:-success} == development ]]; then
     body='Routing Error Rails.root'
     status=500
@@ -264,6 +266,12 @@ grep -q '^rm -f container-id-[0-9]*$' "$DOCKER_CALLS" || {
   echo "smoke-image.sh did not remove its container after failure" >&2
   exit 1
 }
+
+if CURL_VERSION=unknown "$root/scripts/smoke-image.sh" deploy-test >"$tmp/version-failure.out" 2>&1; then
+  echo "smoke-image.sh accepted a server that does not know its version" >&2
+  exit 1
+fi
+grep -q '/version returns RENDER_GIT_COMMIT' "$tmp/version-failure.out"
 
 image_from_root=$(cd "$root" && "$root/scripts/dev.sh" --image)
 image_from_other=$(cd "$tmp/other" && "$root/scripts/dev.sh" --image)

@@ -258,7 +258,7 @@ class Reversi
 	# @return ポイント座標 nil : 失敗
 	def getPoint(color,num)
 		ret = nil
-		if (self.checkPara(num,0,(@mMasuCnt * @mMasuCnt)) == 0) then
+		if (self.checkPara(num,0,(@mMasuCnt * @mMasuCnt) - 1) == 0) then
 			if(color == @reversiConst.REVERSI_STS_BLACK) then
 				ret = @mMasuPointB[num]
 			else
@@ -302,7 +302,7 @@ class Reversi
 	# @return 履歴 nil : 失敗
 	def getHistory(num)
 		ret = nil
-		if (self.checkPara(num,0,(@mMasuCnt * @mMasuCnt)) == 0) then
+		if (self.checkPara(num,0,(@mMasuCnt * @mMasuCnt) - 1) == 0) then
 			ret = @mMasuHist[num]
 		end
 		return ret
