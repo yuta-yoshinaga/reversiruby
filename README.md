@@ -60,7 +60,7 @@ Ruby 4.0 と Rails 8.1 で動いています。
 
 同じリバーシを、ほかの言語でも作っています。
 
-[Go](https://github.com/yuta-yoshinaga/reversigo) ／ [Rust](https://github.com/yuta-yoshinaga/reversirust) ／ [Zig](https://github.com/yuta-yoshinaga/reversizig) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore) ／ [Spring Boot](https://github.com/yuta-yoshinaga/reversispring) ／ [4 色の Java 版](https://github.com/yuta-yoshinaga/reversi4colorjava) ／ [4 色の PHP 版](https://github.com/yuta-yoshinaga/reversi4colorphp)
+[Go](https://github.com/yuta-yoshinaga/reversigo) ／ [Rust](https://github.com/yuta-yoshinaga/reversirust) ／ [Zig](https://github.com/yuta-yoshinaga/reversizig) ／ [Kotlin](https://github.com/yuta-yoshinaga/reversikotlin) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore) ／ [Spring Boot](https://github.com/yuta-yoshinaga/reversispring) ／ [4 色の Java 版](https://github.com/yuta-yoshinaga/reversi4colorjava) ／ [4 色の PHP 版](https://github.com/yuta-yoshinaga/reversi4colorphp)
 
 ## 開発
 
