@@ -14,8 +14,11 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
-id=$(docker run -d -p 127.0.0.1::10000 -e PORT=10000 "$image")
+version=0123456789abcdef0123456789abcdef01234567
+id=$(docker run -d -p 127.0.0.1::10000 -e PORT=10000 -e RENDER_GIT_COMMIT="$version" "$image")
 base="http://$(docker port "$id" 10000/tcp | head -n1)"
+version_body=$(curl -fsS --max-time 10 --retry 10 --retry-delay 1 --retry-all-errors "$base/version")
+[[ $version_body == "$version" ]] || { echo 'smoke-image: /version returns RENDER_GIT_COMMIT' >&2; exit 1; }
 needle=$(grep -oi 'reversi' "$root/public/index.html" | head -n1)
 smoke_checks "$base" "$jar" "$needle" "$image"
 smoke_production_errors "$base"
