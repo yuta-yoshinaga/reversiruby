@@ -93,6 +93,16 @@ Docker のほかに、`jq` と Python 3 を使います。
 
 依存関係と画面の更新は自動で Pull Request になり、マージは人が行います。詳しくは [CLAUDE.md](CLAUDE.md) を見てください。
 
+## コントリビューション
+
+コントリビューション歓迎です！手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+
+1. Fork する
+2. `develop` からブランチを作る (`git switch -c feat/amazing-feature`)
+3. コミットする (`git commit -m 'feat: add amazing feature'`)
+4. push する (`git push origin feat/amazing-feature`)
+5. `develop` へ Pull Request を送る
+
 ## ライセンス
 
 [MIT](LICENSE)
