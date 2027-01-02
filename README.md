@@ -44,6 +44,8 @@ docker run --rm -p 3000:3000 reversiruby
 
 ## 仕組み
 
+クラスの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversiruby/) で読めます。`develop` にマージするたびに更新されます。
+
 ブラウザは、押されたマスの座標を `POST /FrontController` でサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局は設定と棋譜として cookie に保存し、読み込むときに棋譜を再生します。
 
 Ruby 4.0 と Rails 8.1 で動いています。
@@ -56,7 +58,7 @@ Ruby 4.0 と Rails 8.1 で動いています。
 | `test/` | テスト。記録した対局と照らし合わせ、対局の動作が変わっていないことも確かめます |
 | `scripts/` | 開発用のコマンド |
 
-## ほかの言語の版
+## ほかの版
 
 同じリバーシを、ほかの言語でも作っています。
 
@@ -82,11 +84,7 @@ Docker のほかに、`jq` と Python 3 を使います。
 | `scripts/shared-page.sh check` | 画面が reversigo の版と一致するかの確認（ネットワークが必要） |
 | `scripts/shared-hooks.sh check` | エージェント用の安全 hook が repo-standards の版と一致するかの確認（ネットワークが必要） |
 
-クラスの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversiruby/) で読めます。`develop` にマージするたびに更新されます。
-
-ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。
-
-変更は `develop` 向けの Pull Request で送ってください。
+ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
 
 | ブランチ | 反映先 |
 |---|---|
